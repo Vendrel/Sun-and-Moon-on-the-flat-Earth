@@ -1,0 +1,224 @@
+{
+  "source": "GeoNames cities15000",
+  "sourceUrl": "https://download.geonames.org/export/dump/",
+  "license": "CC BY 4.0",
+  "retrieved": "2026-12-27",
+  "cities": [
+    {
+      "id": "geonames:292223",
+      "name": "Dubai",
+      "country": "AE",
+      "lat": 25.07725,
+      "lon": 55.30927,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3435910",
+      "name": "Buenos Aires",
+      "country": "AR",
+      "lat": -34.61315,
+      "lon": -58.37723,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:2063523",
+      "name": "Perth",
+      "country": "AU",
+      "lat": -31.95224,
+      "lon": 115.8614,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:2147714",
+      "name": "Sydney",
+      "country": "AU",
+      "lat": -33.86785,
+      "lon": 151.20732,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:2158177",
+      "name": "Melbourne",
+      "country": "AU",
+      "lat": -37.814,
+      "lon": 144.96332,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3448439",
+      "name": "São Paulo",
+      "country": "BR",
+      "lat": -23.5475,
+      "lon": -46.63611,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:6167865",
+      "name": "Toronto",
+      "country": "CA",
+      "lat": 43.65333,
+      "lon": -79.38389,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:6173331",
+      "name": "Vancouver",
+      "country": "CA",
+      "lat": 49.24966,
+      "lon": -123.11934,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3882428",
+      "name": "Los Ángeles",
+      "country": "CL",
+      "lat": -37.46973,
+      "lon": -72.35366,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1796236",
+      "name": "Shanghai",
+      "country": "CN",
+      "lat": 31.22222,
+      "lon": 121.45806,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1816670",
+      "name": "Beijing",
+      "country": "CN",
+      "lat": 39.9075,
+      "lon": 116.39723,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:360630",
+      "name": "Cairo",
+      "country": "EG",
+      "lat": 30.06263,
+      "lon": 31.24967,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:2643743",
+      "name": "London",
+      "country": "GB",
+      "lat": 51.50853,
+      "lon": -0.12574,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1819729",
+      "name": "Hong Kong",
+      "country": "HK",
+      "lat": 22.27832,
+      "lon": 114.17469,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3054643",
+      "name": "Budapest",
+      "country": "HU",
+      "lat": 47.49835,
+      "lon": 19.04045,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1275339",
+      "name": "Mumbai",
+      "country": "IN",
+      "lat": 19.07283,
+      "lon": 72.88261,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1850147",
+      "name": "Tokyo",
+      "country": "JP",
+      "lat": 35.6895,
+      "lon": 139.69171,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1835848",
+      "name": "Seoul",
+      "country": "KR",
+      "lat": 37.566,
+      "lon": 126.9784,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3530597",
+      "name": "Mexico City",
+      "country": "MX",
+      "lat": 19.42847,
+      "lon": -99.12766,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1701668",
+      "name": "Manila",
+      "country": "PH",
+      "lat": 14.6042,
+      "lon": 120.9822,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:524901",
+      "name": "Moscow",
+      "country": "RU",
+      "lat": 55.75204,
+      "lon": 37.61781,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:1880252",
+      "name": "Singapore",
+      "country": "SG",
+      "lat": 1.28967,
+      "lon": 103.85007,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:5128581",
+      "name": "New York City",
+      "country": "US",
+      "lat": 40.71427,
+      "lon": -74.00597,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:5368361",
+      "name": "Los Angeles",
+      "country": "US",
+      "lat": 34.05223,
+      "lon": -118.24368,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:964137",
+      "name": "Pretoria",
+      "country": "ZA",
+      "lat": -25.74486,
+      "lon": 28.18783,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:993800",
+      "name": "Johannesburg",
+      "country": "ZA",
+      "lat": -26.20227,
+      "lon": 28.04363,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3369157",
+      "name": "Cape Town",
+      "country": "ZA",
+      "lat": -33.92584,
+      "lon": 18.42322,
+      "heightM": 0
+    }
+  ]
+}

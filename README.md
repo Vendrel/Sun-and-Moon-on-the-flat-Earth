@@ -1,0 +1,17 @@
+# Nap és Hold a lapos Föld-korongon
+
+A projekt gyökeréből indított statikus HTTP-szerverrel nyitható meg az `index.html`; a helyi fejlesztői cím például http://127.0.0.1:4141/. A működéshez nincs futásidejű hálózati függőség. A gömb alakú Földön megfigyelhető helyi Nap- és Hold-irányok egy északi pólusú azimutális távolságtartó vetületre kerülnek. A megjelenítés nem bizonyítja, hogy a Föld lapos.
+
+## Csillagászati számítás
+
+A `src/astronomy/direction.mjs` az MIT-licencű [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy) helyben mellékelt ECMAScript-változatát hívja. A megfigyelőhöz tartozó horizontális irányt adja, légköri fénytörés nélkül. Időskála: UTC; a fénytörés, a légkör és a valódi horizont akadályai nincsenek modellezve. A forrásfájl tartalmazza a szerzői jogi és MIT-licencnyilatkozatot. A mellékelt Stellarium-segédkönyvtár nem része a futtatásnak vagy az újrafordításnak, és a Git figyelmen kívül hagyja.
+
+## Ellenőrzés
+
+`node --test tests/*.test.mjs`. A Nap- és Hold-pozíciók `tests/solar-skyfield.json`, `tests/moon-skyfield.json` és `tests/skyfield-grid.json` állományai Skyfield 1.55 és JPL DE421 segítségével készültek, geodéziai megfigyelővel, 0 m magasságban, légköri fénytörés nélkül. A determinisztikus, 80 pontos minta 2000–2035 közötti időpontokat és −70°…+70° szélességeket tartalmaz. A vizsgált mintában az új számítás legnagyobb eltérése a Skyfieldtől Napnál 9,62, Holdnál 10,54 ívmásodperc volt; a régi megoldásé ugyanezekben az esetekben 9,12 és 12,28 ívmásodperc. Egy külön 81 pontos, 1900–2100 tartományt átfogó Skyfield/DE440s-mintán az új modell maximális eltérése a régi modell eltérésénél legfeljebb 1,55 ívmásodperccel volt nagyobb a Napnál, illetve 6,39 ívmásodperccel a Holdnál. A teljes időtartomány független referenciaadatai `tests/skyfield-range-de440s.json` fájlban vannak. A 1900-as minta a referencia eltérő történelmi időskálája miatt a Napnál legfeljebb 659, a Holdnál 607 ívmásodperces eltérést mutatott. Ez nem igazolja az összes lehetséges időpont pontosságát; az Astronomy Engine saját célértéke egy ívperc. A történelmi UTC-idő és a jövőbeli földforgás bizonytalansága nagyobb eltérést is eredményezhet.
+
+A `http://127.0.0.1:4141/#diagnostics` helyi fejlesztői címen egy rejtett DOM-elem (`#diagnostics`) JSON formában tartalmazza a számított állapotot. A diagnosztika csak olvasható.
+
+## Forrás és licenc
+
+A projekt saját kódjának licence MIT, lásd `LICENSE`. Az Astronomy Engine MIT-licencét és szerzői jogi nyilatkozatát a `vendor/astronomy-engine/astronomy.mjs` fájl fejlécében őrizzük; a Three.js MIT-licence a `vendor/three/LICENSE` fájlban található. A `data/cities.json` adatai a GeoNames `cities15000` állományból származnak (2026-12-27), CC BY 4.0, https://www.geonames.org/. A képek és adatok nem tartoznak automatikusan a projekt MIT-licence alá. A Blue Marble-kép forrása a felhasználó adatai szerint NASA Visible Earth és Sean Bradley feldolgozása; a részletes hivatkozás és a kép feltételei a `THIRD_PARTY_NOTICES.md` fájlban és az alkalmazás láblécében találhatók. Az éjszakai Föld-kép Solar System Scope alkotása, CC BY 4.0 licenccel; a Hold-kép a Wikimedia Commons szerint NASA-közkincs az Egyesült Államokban, helyi példánya a felhasználó közlése szerint átméretezett. Részletek, források és módosítások: `THIRD_PARTY_NOTICES.md`. A szöveglokalizációk egy része gépi fordítás, emberi lektorálásuk nem teljes.

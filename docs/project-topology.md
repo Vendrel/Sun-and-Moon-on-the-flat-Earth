@@ -1,0 +1,40 @@
+# Funkciókapcsolati térkép
+
+A forrás és a tesztek az elsődlegesek; ez navigációs index.
+
+## Funkciók
+
+[F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg.
+! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság.
+
+[F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
+! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást és a helyi Nap-irányból kapnak fényt; a horizont alatti eset felhasználói döntésre vár.
+
+[F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
+! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.
+
+[F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
+! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja.
+
+[F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
+
+[F] Nyelvválasztás → [M] src/i18n.mjs → [D] locales/*.js → felületi és dinamikus szövegek.
+! Az automatikus mód a böngésző preferenciáit követi; ismeretlen nyelv és hiányzó fordítás esetén az angol a tartalék.
+
+## Megosztott csomópontok
+
+[M] src/earth-light.mjs: a helyi Nap-vektor Föld-középpontú iránnyá alakítása.
+[M] src/projection.mjs: gömbi északi pólusú vetület és lokális iránykeret.
+[M] src/sphere-placement.mjs és src/moon-orientation.mjs: gömbpozíció és Hold-tájolás.
+[M] src/astronomy/direction.mjs: Astronomy Engine hívása, lokális észak–kelet–fel vektor előállítása.
+[X] Astronomy Engine: helyben mellékelt MIT-licencű csillagászati könyvtár.
+[M] src/app.js: jelenet, időállapot, vezérlők és csak helyi diagnosztikai kimenet.
+[X] Three.js: helyben mellékelt WebGL renderer és kamera-vezérlés.
+! A horizont alatti nyíl pontjait a shader képernyőpixelben méretezi; a láthatatlan találati geometria ettől független.
+
+## Technikai topológia
+
+[FN] project, unproject, localDirection → tests/projection.test.mjs.
+! A szélesség radiánban értendő, a korong síkja X–Z; az északi póluson a hosszúság nem definiált. Kelet × észak = felfelé; a textúrashader ugyanazt a hosszúsági előjelet használja, mint a vetület.
+[FN] direction → tests/solar.test.mjs, tests/moon.test.mjs; a kimenet lokális észak, kelet, fel egységvektor.
+[FN] refresh → vetület és minden város Nap- és Hold-iránya → WebGL-jelenet és diagnosztikai DOM.
