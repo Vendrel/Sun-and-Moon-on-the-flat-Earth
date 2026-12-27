@@ -4,6 +4,9 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 ## Funkciók
 
+[F] Korong–gömb átmenet → [M] src/morph.mjs, [M] src/app.js shader és állapot → időzített 3 másodperces átmenet, megfigyelői irányok és vázlatos égitestjelölők.
+! Az AU távolságok fizikailag számítottak, a földközeli jelölők távolsága szemléltető. A kamerahatárok az átmenettel együtt változnak; korongnál nincs kamera a sík alatt, gömbnél mindkét pólus megközelíthető.
+
 [F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg.
 ! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság.
 
@@ -23,6 +26,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 ## Megosztott csomópontok
 
+[M] src/camera-constraints.mjs: a morfálási értékhez tartozó kameraszöghatár és távoli vágósík.
 [M] src/earth-light.mjs: a helyi Nap-vektor Föld-középpontú iránnyá alakítása.
 [M] src/projection.mjs: gömbi északi pólusú vetület és lokális iránykeret.
 [M] src/sphere-placement.mjs és src/moon-orientation.mjs: gömbpozíció és Hold-tájolás.

@@ -8,5 +8,5 @@ export function direction(body, utcMs, latitude, longitude, heightM = 0) {
   const horizontal=Horizon(date,observer,equatorial.ra,equatorial.dec,null);
   const rad=Math.PI/180, alt=horizontal.altitude*rad, az=horizontal.azimuth*rad;
   const horizontalLength=Math.cos(alt);
-  return {north:horizontalLength*Math.cos(az),east:horizontalLength*Math.sin(az),up:Math.sin(alt),altitude:horizontal.altitude,azimuth:Math.abs(horizontalLength)<1e-10?null:horizontal.azimuth};
+  return {north:horizontalLength*Math.cos(az),east:horizontalLength*Math.sin(az),up:Math.sin(alt),distanceAU:equatorial.dist,altitude:horizontal.altitude,azimuth:Math.abs(horizontalLength)<1e-10?null:horizontal.azimuth};
 }
