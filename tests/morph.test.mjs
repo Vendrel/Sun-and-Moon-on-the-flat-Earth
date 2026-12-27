@@ -12,6 +12,31 @@ test('morph endpoints preserve disk projection and form a sphere',()=>{
 });
 test('morph positions transition continuously',()=>{let a=surfacePoint(.3,.4,2,.499999),b=surfacePoint(.3,.4,2,.5);assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.00001)});
 
+test('intermediate surfaces bend radially along circular meridians',()=>{
+ const R=2,blend=.5,scale=1+(Math.PI-1)*blend,curvatureRadius=R*scale/(Math.PI*blend);
+ for(const lat of [-Math.PI/2,-.7,0,.8,Math.PI/2])for(const lon of [-2,0,1.7]){
+  const p=surfacePoint(lat,lon,R,blend),rho=Math.hypot(p.x,p.z);
+  near(Math.hypot(rho,p.y-(R*blend-curvatureRadius)),curvatureRadius);
+  near(p.x*Math.cos(lon)-p.z*Math.sin(lon),0);
+ }
+ const edge=surfacePoint(-Math.PI/2,0,R,blend);
+ assert.ok(Math.hypot(edge.x,edge.z)>0.1,'the entire edge has not collapsed prematurely');
+});
+
+test('local north, east and up follow the curved surface throughout the morph',()=>{
+ const h=1e-6;
+ for(const blend of [0,1e-8,.25,.5,.9,1])for(const lat of [-1.4,-.4,.7,1.4])for(const lon of [-2,.3,2]){
+  const unit=(a,b)=>{const v=[a.x-b.x,a.y-b.y,a.z-b.z],length=Math.hypot(...v);return v.map(x=>x/length)};
+  const north=unit(surfacePoint(lat+h,lon,2,blend),surfacePoint(lat-h,lon,2,blend));
+  const east=unit(surfacePoint(lat,lon+h,2,blend),surfacePoint(lat,lon-h,2,blend));
+  const n=surfaceDirection(lat,lon,1,0,0,blend),e=surfaceDirection(lat,lon,0,1,0,blend),u=surfaceDirection(lat,lon,0,0,1,blend);
+  for(const [i,key] of ['x','y','z'].entries()){assert.ok(Math.abs(n[key]-north[i])<1e-8);assert.ok(Math.abs(e[key]-east[i])<1e-8)}
+  near(n.x*u.x+n.y*u.y+n.z*u.z,0);near(e.x*u.x+e.y*u.y+e.z*u.z,0);
+ }
+ const a=surfacePoint(.3,.4,2,0),b=surfacePoint(.3,.4,2,1e-12);
+ assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-10);
+});
+
 test('astronomical topocentric distances remain in physical AU',async()=>{
  const {direction}=await import('../src/astronomy/direction.mjs');const time=Date.parse('2024-06-21T12:00:00Z');
  const sun=direction('solar',time,47.5,19),moon=direction('moon',time,47.5,19);

@@ -1,18 +1,18 @@
-import {project,localDirection} from './projection.mjs';
-
-// A north-polar azimuthal equidistant disk and a globe share longitude and
-// latitude; the globe uses +Y for north and the same prime-meridian orientation.
+// Every meridian bends into a circular arc. Its length grows from R to πR,
+// since the disk radius and the globe radius are both R.
 export function surfacePoint(latitude,longitude,radius,blend){
  if(!Number.isFinite(blend)||blend<0||blend>1)throw new RangeError('Invalid blend');
- const disk=project(latitude,longitude,radius),c=Math.cos(latitude);
- const globe={x:-radius*c*Math.sin(longitude),y:radius*Math.sin(latitude),z:-radius*c*Math.cos(longitude)};
- return {x:disk.x+(globe.x-disk.x)*blend,y:globe.y*blend,z:disk.z+(globe.z-disk.z)*blend};
+ if(!Number.isFinite(latitude)||Math.abs(latitude)>Math.PI/2||!Number.isFinite(longitude)||!(radius>0))throw new RangeError('Invalid projection input');
+ const arc=(Math.PI/2-latitude)/Math.PI,theta=Math.PI*blend*arc,scale=radius*(1+(Math.PI-1)*blend)*arc;
+ // Stable limits at the start of the transition and at the north pole.
+ const sinc=Math.abs(theta)<.001?1-theta*theta/6:Math.sin(theta)/theta;
+ const cosc=Math.abs(theta)<.001?theta/2-theta*theta*theta/24:2*Math.sin(theta/2)**2/theta;
+ const rho=scale*sinc;
+ return {x:-rho*Math.sin(longitude),y:radius*blend-scale*cosc,z:-rho*Math.cos(longitude)};
 }
 export function surfaceDirection(latitude,longitude,north,east,up,blend){
- const flat=localDirection(longitude,north,east,up),s=Math.sin(latitude),c=Math.cos(latitude),sl=Math.sin(longitude),cl=Math.cos(longitude);
- const n={x:s*sl,y:c,z:s*cl},e={x:-cl,y:0,z:sl},u={x:-c*sl,y:s,z:-c*cl};
- const sphere={x:n.x*north+e.x*east+u.x*up,y:n.y*north+e.y*east+u.y*up,z:n.z*north+e.z*east+u.z*up};
- const x=flat.x+(sphere.x-flat.x)*blend,y=flat.y+(sphere.y-flat.y)*blend,z=flat.z+(sphere.z-flat.z)*blend,length=Math.hypot(x,y,z);
+ const theta=blend*(Math.PI/2-latitude),s=Math.sin(theta),c=Math.cos(theta),sl=Math.sin(longitude),cl=Math.cos(longitude);
+ const x=sl*(c*north-s*up)-cl*east,y=s*north+c*up,z=cl*(c*north-s*up)+sl*east,length=Math.hypot(x,y,z);
  if(length<1e-12)return null;
  return {x:x/length,y:y/length,z:z/length};
 }
