@@ -13,6 +13,8 @@ import {lunarFrame,projectedLunarFrame} from './moon-orientation.mjs';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
 const dollyFlatEarth=0.7;
+// Touch-hover eltolása felfelé, a képernyőmagasság arányában: 0.05 = 5vh.
+const touchHoverOffset=0.15;
 // Pályavonalak sugara jelenetegységben, illetve alap-átlátszatlanságuk.
 const trajectoryRadius=0.009, trajectoryOpacity=0.5;
 const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
@@ -198,7 +200,7 @@ async function start(){
   const end=ev=>{if(activeThumb?.id!==ev.pointerId)return;activeThumb=null;touchBlockedUntilClear=touches.size>0;delete document.body.dataset.activeThumb;clearTouchHover()};thumb.addEventListener('pointerup',end);thumb.addEventListener('pointercancel',end);thumb.addEventListener('lostpointercapture',end);
  }
  // Touch hover points 5vh above the finger so the selected location stays visible.
- const updateTouchHover=ev=>updateHover({clientX:ev.clientX,clientY:ev.clientY-innerHeight*.05});
+ const updateTouchHover=ev=>updateHover({clientX:ev.clientX,clientY:ev.clientY-innerHeight*touchHoverOffset});
  const snapshot=()=>{const a=[...touches.values()];if(a.length!==2)return null;return {centerX:(a[0].x+a[1].x)/2,centerY:(a[0].y+a[1].y)/2,distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
  const applyOrbit=(dx,dy)=>{const sp=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));sp.theta-=2*Math.PI*dx/viewport.clientHeight;sp.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,sp.phi-2*Math.PI*dy/viewport.clientHeight));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));controls.update();schedule()};
  const touchDown=ev=>{if(ev.pointerType!=='touch')return;ev.stopImmediatePropagation();ev.preventDefault();renderer.domElement.setPointerCapture(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateTouchHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1)gesture={mode:'orbit'};if(touches.size===2)gesture={mode:null,start:snapshot(),anchor:instant};};
