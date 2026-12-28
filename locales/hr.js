@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Otvori ili zatvori upravljačku ploču",
+  "Pin panel open": "Prikvači otvorenu ploču",
   "Hold Shift to view the Moon from the hovered location.": "Drži Shift za prikaz Mjeseca s označene lokacije.",
   "Astronomical projection": "Astronomska projekcija",
   "Sun and Moon": "Sunce i Mjesec",

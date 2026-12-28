@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Buka atau tutup panel kontrol",
+  "Pin panel open": "Sematkan panel agar tetap terbuka",
   "Hold Shift to view the Moon from the hovered location.": "Tahan Shift untuk melihat Bulan dari lokasi yang ditunjuk.",
   "Astronomical projection": "Proyeksi astronomi",
   "Sun and Moon": "Matahari dan Bulan",

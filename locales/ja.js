@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "操作パネルを開閉",
+  "Pin panel open": "パネルを開いたまま固定",
   "Hold Shift to view the Moon from the hovered location.": "Shiftキーを押し続けると、カーソル位置から見た月を表示します。",
   "Astronomical projection": "天体投影法",
   "Sun and Moon": "Sun and Moon",

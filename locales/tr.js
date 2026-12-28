@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Kontrol panelini aç veya kapat",
+  "Pin panel open": "Paneli açık sabitle",
   "Hold Shift to view the Moon from the hovered location.": "İşaretlenen konumdan Ay’ı görmek için Shift tuşunu basılı tut.",
   "Astronomical projection": "Astronomik projeksiyon",
   "Sun and Moon": "Güneş ve Ay",

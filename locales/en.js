@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Toggle control panel",
+  "Pin panel open": "Pin panel open",
   "Hold Shift to view the Moon from the hovered location.": "Hold Shift to view the Moon from the hovered location.",
   "Astronomical projection": "Astronomical projection",
   "Sun and Moon": "Sun and Moon",

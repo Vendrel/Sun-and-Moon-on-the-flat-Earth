@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Mở hoặc đóng bảng điều khiển",
+  "Pin panel open": "Ghim bảng ở trạng thái mở",
   "Hold Shift to view the Moon from the hovered location.": "Giữ Shift để xem Mặt Trăng từ vị trí đang trỏ.",
   "Astronomical projection": "Phép chiếu thiên văn",
   "Sun and Moon": "Mặt trời và mặt trăng",

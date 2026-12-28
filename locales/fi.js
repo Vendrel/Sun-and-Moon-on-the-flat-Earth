@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Avaa tai sulje ohjauspaneeli",
+  "Pin panel open": "Kiinnitä paneeli auki",
   "Hold Shift to view the Moon from the hovered location.": "Pidä Shift painettuna nähdäksesi Kuun osoitetusta paikasta.",
   "Astronomical projection": "Tähtitieteellinen projektio",
   "Sun and Moon": "Aurinko ja Kuu",

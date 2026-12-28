@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Deschide sau închide panoul de control",
+  "Pin panel open": "Fixează panoul deschis",
   "Hold Shift to view the Moon from the hovered location.": "Ține apăsat Shift pentru a vedea Luna din locul indicat.",
   "Astronomical projection": "Proiecția astronomică",
   "Sun and Moon": "Soarele și Luna",

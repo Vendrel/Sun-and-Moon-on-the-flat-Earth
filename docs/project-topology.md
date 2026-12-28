@@ -27,6 +27,8 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
 
+[F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.
+
 [F] Nyelvválasztás → [M] src/i18n.mjs → [D] locales/*.js → felületi és dinamikus szövegek.
 ! Az automatikus mód a böngésző preferenciáit követi; ismeretlen nyelv és hiányzó fordítás esetén az angol a tartalék.
 

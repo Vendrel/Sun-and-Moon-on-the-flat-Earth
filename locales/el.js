@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Άνοιξε ή κλείσε τον πίνακα ελέγχου",
+  "Pin panel open": "Καρφίτσωσε το πάνελ ανοιχτό",
   "Hold Shift to view the Moon from the hovered location.": "Κράτησε πατημένο το Shift για να δεις τη Σελήνη από το επιλεγμένο σημείο.",
   "Astronomical projection": "Αστρονομική προβολή",
   "Sun and Moon": "Ήλιος και Σελήνη",

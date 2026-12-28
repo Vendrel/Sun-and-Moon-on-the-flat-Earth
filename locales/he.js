@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "פתיחה או סגירה של לוח הבקרה",
+  "Pin panel open": "נעיצת הלוח במצב פתוח",
   "Hold Shift to view the Moon from the hovered location.": "יש ללחוץ על Shift כדי לראות את הירח מהמיקום המסומן.",
   "Astronomical projection": "הקרנה אסטרונומית",
   "Sun and Moon": "שמש וירח",

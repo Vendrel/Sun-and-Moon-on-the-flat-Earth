@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Otvoriť alebo zavrieť ovládací panel",
+  "Pin panel open": "Pripnúť otvorený panel",
   "Hold Shift to view the Moon from the hovered location.": "Podrž Shift a uvidíš Mesiac z označeného miesta.",
   "Astronomical projection": "Astronomická projekcia",
   "Sun and Moon": "Slnko a Mesiac",

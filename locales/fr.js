@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "Ouvrir ou fermer le panneau de commande",
+  "Pin panel open": "Épingler le panneau ouvert",
   "Hold Shift to view the Moon from the hovered location.": "Maintiens Maj enfoncée pour voir la Lune depuis le lieu survolé.",
   "Astronomical projection": "Projection astronomique",
   "Sun and Moon": "Soleil et Lune",

@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "কন্ট্রোল প্যানেল খুলুন বা বন্ধ করুন",
+  "Pin panel open": "প্যানেল খোলা রাখুন",
   "Hold Shift to view the Moon from the hovered location.": "চিহ্নিত স্থান থেকে চাঁদ দেখতে Shift চেপে ধরুন।",
   "Astronomical projection": "জ্যোতির্বিজ্ঞানের অভিক্ষেপ",
   "Sun and Moon": "সূর্য ও চন্দ্র",

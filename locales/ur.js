@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "کنٹرول پینل کھولیں یا بند کریں",
+  "Pin panel open": "پینل کھلا رکھیں",
   "Hold Shift to view the Moon from the hovered location.": "منتخب مقام سے چاند دیکھنے کے لیے Shift دبائے رکھیں۔",
   "Astronomical projection": "فلکیاتی پروجیکشن",
   "Sun and Moon": "سورج اور چاند",

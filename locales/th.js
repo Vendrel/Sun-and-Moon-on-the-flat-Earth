@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Toggle control panel": "เปิดหรือปิดแผงควบคุม",
+  "Pin panel open": "ปักหมุดแผงให้เปิดค้างไว้",
   "Hold Shift to view the Moon from the hovered location.": "กด Shift ค้างไว้เพื่อดูดวงจันทร์จากตำแหน่งที่ชี้",
   "Astronomical projection": "การฉายภาพทางดาราศาสตร์",
   "Sun and Moon": "Sun and Moon",
