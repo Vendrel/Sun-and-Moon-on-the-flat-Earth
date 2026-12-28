@@ -21,6 +21,14 @@
       "heightM": 0
     },
     {
+      "id": "geonames:2158177",
+      "name": "Melbourne",
+      "country": "AU",
+      "lat": -37.814,
+      "lon": 144.96332,
+      "heightM": 0
+    },
+    {
       "id": "geonames:2063523",
       "name": "Perth",
       "country": "AU",
@@ -34,14 +42,6 @@
       "country": "AU",
       "lat": -33.86785,
       "lon": 151.20732,
-      "heightM": 0
-    },
-    {
-      "id": "geonames:2158177",
-      "name": "Melbourne",
-      "country": "AU",
-      "lat": -37.814,
-      "lon": 144.96332,
       "heightM": 0
     },
     {
@@ -77,6 +77,14 @@
       "heightM": 0
     },
     {
+      "id": "geonames:1816670",
+      "name": "Beijing",
+      "country": "CN",
+      "lat": 39.9075,
+      "lon": 116.39723,
+      "heightM": 0
+    },
+    {
       "id": "geonames:1796236",
       "name": "Shanghai",
       "country": "CN",
@@ -85,11 +93,11 @@
       "heightM": 0
     },
     {
-      "id": "geonames:1816670",
-      "name": "Beijing",
-      "country": "CN",
-      "lat": 39.9075,
-      "lon": 116.39723,
+      "id": "geonames:3621849",
+      "name": "San José",
+      "country": "CR",
+      "lat": 9.93388,
+      "lon": -84.08489,
       "heightM": 0
     },
     {
@@ -106,6 +114,22 @@
       "country": "GB",
       "lat": 51.50853,
       "lon": -0.12574,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:2306104",
+      "name": "Accra",
+      "country": "GH",
+      "lat": 5.55602,
+      "lon": -0.1969,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3598132",
+      "name": "Guatemala City",
+      "country": "GT",
+      "lat": 14.64072,
+      "lon": -90.51327,
       "heightM": 0
     },
     {
@@ -138,6 +162,14 @@
       "country": "JP",
       "lat": 35.6895,
       "lon": 139.69171,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:184745",
+      "name": "Nairobi",
+      "country": "KE",
+      "lat": -1.28333,
+      "lon": 36.81667,
       "heightM": 0
     },
     {
@@ -181,14 +213,6 @@
       "heightM": 0
     },
     {
-      "id": "geonames:5128581",
-      "name": "New York City",
-      "country": "US",
-      "lat": 40.71427,
-      "lon": -74.00597,
-      "heightM": 0
-    },
-    {
       "id": "geonames:5368361",
       "name": "Los Angeles",
       "country": "US",
@@ -197,11 +221,19 @@
       "heightM": 0
     },
     {
-      "id": "geonames:964137",
-      "name": "Pretoria",
+      "id": "geonames:5128581",
+      "name": "New York City",
+      "country": "US",
+      "lat": 40.71427,
+      "lon": -74.00597,
+      "heightM": 0
+    },
+    {
+      "id": "geonames:3369157",
+      "name": "Cape Town",
       "country": "ZA",
-      "lat": -25.74486,
-      "lon": 28.18783,
+      "lat": -33.92584,
+      "lon": 18.42322,
       "heightM": 0
     },
     {
@@ -213,11 +245,11 @@
       "heightM": 0
     },
     {
-      "id": "geonames:3369157",
-      "name": "Cape Town",
+      "id": "geonames:964137",
+      "name": "Pretoria",
       "country": "ZA",
-      "lat": -33.92584,
-      "lon": 18.42322,
+      "lat": -25.74486,
+      "lon": 28.18783,
       "heightM": 0
     }
   ]

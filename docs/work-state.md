@@ -53,3 +53,7 @@ A kamera dőlési határa a korongnézeti 1,48 radiánról a gömbnézeti π−0
 ## Radiális felgömbölyítés – lezárva, vizuális visszajelzésre vár
 
 A korong meridiánjai körívekké hajlanak; a shader és a városok pozíciója azonos képletet használ, a lokális iránykeret a felület érintőihez igazodik. A 25 Node-teszt sikeres, köztük a köztes körívek, a helyi bázis és a végállapotok ellenőrzése. A böngésző diagnosztikájában az átmenet oda és vissza elérte a végállapotot; a vizuális megítélés a felhasználóra vár.
+
+## Korong-hover és pályagörbék
+
+A kalibrált dollyFlatEarth érték 0.6. A városi nyíl vagy gömb hover két 48 órás, negyedóránként mintavételezett pályát rajzol, egyórás végfakulással. A szabad korongpontra mutatás inverz vetülettel átmeneti megfigyelőt hoz létre; az explicit városi hover elsőbbséget élvez. A horizont alatti pályaszakasz a korong alatt folytatódik, és takarásban lehet. A 26 Node-teszt sikeres; a böngésző diagnosztikája városi és szabad ponton is két pályát jelzett. A vizuális megjelenés felhasználói ellenőrzésre vár.

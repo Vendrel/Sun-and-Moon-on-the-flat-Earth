@@ -20,6 +20,9 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
 ! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja.
 
+[F] Korong-hover és 48 órás pályák → [M] src/trajectories.mjs, [M] src/projection.mjs unproject, [M] src/app.js → helyi Nap/Hold nyilak, gömbök és áttetsző pályák.
+! A pályák 90 másodperces mintákkal készülnek; a horizont alatti szakaszuk a korong alatt folytatódik, és a korong takarhatja. Az explicit városi nyíl/gömb hover elsőbbséget élvez.
+
 [F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
 
 [F] Nyelvválasztás → [M] src/i18n.mjs → [D] locales/*.js → felületi és dinamikus szövegek.
