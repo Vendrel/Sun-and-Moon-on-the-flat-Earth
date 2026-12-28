@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Υφή ημέρας",
+  "Night texture": "Υφή νύχτας",
+  "Moon texture": "Υφή Σελήνης",
+  "Loading": "Φόρτωση",
+  "Loaded": "Φορτώθηκε",
+  "Loading failed": "Αποτυχία φόρτωσης",
   "Toggle control panel": "Άνοιξε ή κλείσε τον πίνακα ελέγχου",
   "Pin panel open": "Καρφίτσωσε το πάνελ ανοιχτό",
   "Hold Shift to view the Moon from the hovered location.": "Κράτησε πατημένο το Shift για να δεις τη Σελήνη από το επιλεγμένο σημείο.",

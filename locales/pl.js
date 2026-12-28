@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Tekstura dzienna",
+  "Night texture": "Tekstura nocna",
+  "Moon texture": "Tekstura Księżyca",
+  "Loading": "Ładowanie",
+  "Loaded": "Załadowano",
+  "Loading failed": "Błąd ładowania",
   "Toggle control panel": "Otwórz lub zamknij panel sterowania",
   "Pin panel open": "Przypnij otwarty panel",
   "Hold Shift to view the Moon from the hovered location.": "Przytrzymaj Shift, aby zobaczyć Księżyc ze wskazanego miejsca.",

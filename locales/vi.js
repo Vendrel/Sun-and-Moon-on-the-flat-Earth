@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Kết cấu ban ngày",
+  "Night texture": "Kết cấu ban đêm",
+  "Moon texture": "Kết cấu Mặt Trăng",
+  "Loading": "Đang tải",
+  "Loaded": "Đã tải",
+  "Loading failed": "Tải thất bại",
   "Toggle control panel": "Mở hoặc đóng bảng điều khiển",
   "Pin panel open": "Ghim bảng ở trạng thái mở",
   "Hold Shift to view the Moon from the hovered location.": "Giữ Shift để xem Mặt Trăng từ vị trí đang trỏ.",

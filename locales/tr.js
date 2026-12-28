@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Gündüz dokusu",
+  "Night texture": "Gece dokusu",
+  "Moon texture": "Ay dokusu",
+  "Loading": "Yükleniyor",
+  "Loaded": "Yüklendi",
+  "Loading failed": "Yükleme başarısız",
   "Toggle control panel": "Kontrol panelini aç veya kapat",
   "Pin panel open": "Paneli açık sabitle",
   "Hold Shift to view the Moon from the hovered location.": "İşaretlenen konumdan Ay’ı görmek için Shift tuşunu basılı tut.",

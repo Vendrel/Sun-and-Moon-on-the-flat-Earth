@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Tekstur siang",
+  "Night texture": "Tekstur malam",
+  "Moon texture": "Tekstur Bulan",
+  "Loading": "Memuatkan",
+  "Loaded": "Dimuatkan",
+  "Loading failed": "Gagal dimuatkan",
   "Toggle control panel": "Buka atau tutup panel kawalan",
   "Pin panel open": "Sematkan panel supaya terbuka",
   "Hold Shift to view the Moon from the hovered location.": "Tahan Shift untuk melihat Bulan dari lokasi yang ditunjuk.",

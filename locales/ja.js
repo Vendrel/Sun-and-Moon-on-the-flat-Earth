@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "昼のテクスチャ",
+  "Night texture": "夜のテクスチャ",
+  "Moon texture": "月のテクスチャ",
+  "Loading": "読み込み中",
+  "Loaded": "読み込み完了",
+  "Loading failed": "読み込み失敗",
   "Toggle control panel": "操作パネルを開閉",
   "Pin panel open": "パネルを開いたまま固定",
   "Hold Shift to view the Moon from the hovered location.": "Shiftキーを押し続けると、カーソル位置から見た月を表示します。",

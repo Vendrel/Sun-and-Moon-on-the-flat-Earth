@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Textură de zi",
+  "Night texture": "Textură de noapte",
+  "Moon texture": "Textura Lunii",
+  "Loading": "Se încarcă",
+  "Loaded": "Încărcată",
+  "Loading failed": "Încărcare eșuată",
   "Toggle control panel": "Deschide sau închide panoul de control",
   "Pin panel open": "Fixează panoul deschis",
   "Hold Shift to view the Moon from the hovered location.": "Ține apăsat Shift pentru a vedea Luna din locul indicat.",

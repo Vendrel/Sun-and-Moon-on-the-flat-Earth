@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Nappali textúra",
+  "Night texture": "Éjszakai textúra",
+  "Moon texture": "Hold-textúra",
+  "Loading": "Betöltés",
+  "Loaded": "Betöltve",
+  "Loading failed": "Sikertelen betöltés",
   "Toggle control panel": "Vezérlőpanel nyitása vagy bezárása",
   "Pin panel open": "Panel rögzítése nyitva",
   "Hold Shift to view the Moon from the hovered location.": "Tartsd lenyomva a Shiftet, hogy lásd a Holdat a kijelölt helyről.",

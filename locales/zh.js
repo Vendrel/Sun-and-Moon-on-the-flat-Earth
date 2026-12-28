@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "白天纹理",
+  "Night texture": "夜间纹理",
+  "Moon texture": "月球纹理",
+  "Loading": "正在加载",
+  "Loaded": "已加载",
+  "Loading failed": "加载失败",
   "Toggle control panel": "打开或关闭控制面板",
   "Pin panel open": "固定打开面板",
   "Hold Shift to view the Moon from the hovered location.": "按住 Shift 可查看所指位置看到的月球。",

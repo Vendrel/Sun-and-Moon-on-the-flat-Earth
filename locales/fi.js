@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Päivätekstuuri",
+  "Night texture": "Yötekstuuri",
+  "Moon texture": "Kuun tekstuuri",
+  "Loading": "Ladataan",
+  "Loaded": "Ladattu",
+  "Loading failed": "Lataus epäonnistui",
   "Toggle control panel": "Avaa tai sulje ohjauspaneeli",
   "Pin panel open": "Kiinnitä paneeli auki",
   "Hold Shift to view the Moon from the hovered location.": "Pidä Shift painettuna nähdäksesi Kuun osoitetusta paikasta.",

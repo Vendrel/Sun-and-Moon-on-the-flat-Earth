@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "दिन की बनावट",
+  "Night texture": "रात की बनावट",
+  "Moon texture": "चंद्र बनावट",
+  "Loading": "लोड हो रहा है",
+  "Loaded": "लोड हुआ",
+  "Loading failed": "लोड विफल",
   "Toggle control panel": "नियंत्रण पैनल खोलें या बंद करें",
   "Pin panel open": "पैनल खुला रखें",
   "Hold Shift to view the Moon from the hovered location.": "चिह्नित स्थान से चंद्रमा देखने के लिए Shift दबाए रखें।",

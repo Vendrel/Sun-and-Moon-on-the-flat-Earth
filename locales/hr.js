@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Dnevna tekstura",
+  "Night texture": "Noćna tekstura",
+  "Moon texture": "Tekstura Mjeseca",
+  "Loading": "Učitavanje",
+  "Loaded": "Učitano",
+  "Loading failed": "Učitavanje nije uspjelo",
   "Toggle control panel": "Otvori ili zatvori upravljačku ploču",
   "Pin panel open": "Prikvači otvorenu ploču",
   "Hold Shift to view the Moon from the hovered location.": "Drži Shift za prikaz Mjeseca s označene lokacije.",

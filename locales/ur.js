@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "دن کا نقشہ",
+  "Night texture": "رات کا نقشہ",
+  "Moon texture": "چاند کا نقشہ",
+  "Loading": "لوڈ ہو رہا ہے",
+  "Loaded": "لوڈ ہو گیا",
+  "Loading failed": "لوڈ ناکام",
   "Toggle control panel": "کنٹرول پینل کھولیں یا بند کریں",
   "Pin panel open": "پینل کھلا رکھیں",
   "Hold Shift to view the Moon from the hovered location.": "منتخب مقام سے چاند دیکھنے کے لیے Shift دبائے رکھیں۔",

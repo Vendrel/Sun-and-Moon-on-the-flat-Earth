@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "พื้นผิวกลางวัน",
+  "Night texture": "พื้นผิวกลางคืน",
+  "Moon texture": "พื้นผิวดวงจันทร์",
+  "Loading": "กำลังโหลด",
+  "Loaded": "โหลดแล้ว",
+  "Loading failed": "โหลดไม่สำเร็จ",
   "Toggle control panel": "เปิดหรือปิดแผงควบคุม",
   "Pin panel open": "ปักหมุดแผงให้เปิดค้างไว้",
   "Hold Shift to view the Moon from the hovered location.": "กด Shift ค้างไว้เพื่อดูดวงจันทร์จากตำแหน่งที่ชี้",

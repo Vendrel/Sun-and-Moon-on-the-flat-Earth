@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Denní textura",
+  "Night texture": "Noční textura",
+  "Moon texture": "Textura Měsíce",
+  "Loading": "Načítání",
+  "Loaded": "Načteno",
+  "Loading failed": "Načítání selhalo",
   "Toggle control panel": "Otevřít nebo zavřít panel",
   "Pin panel open": "Připnout otevřený panel",
   "Hold Shift to view the Moon from the hovered location.": "Podrž Shift pro zobrazení Měsíce z označeného místa.",

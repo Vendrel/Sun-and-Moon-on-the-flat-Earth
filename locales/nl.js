@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Dagtextuur",
+  "Night texture": "Nachttextuur",
+  "Moon texture": "Maantextuur",
+  "Loading": "Laden",
+  "Loaded": "Geladen",
+  "Loading failed": "Laden mislukt",
   "Toggle control panel": "Bedieningspaneel openen of sluiten",
   "Pin panel open": "Paneel open vastzetten",
   "Hold Shift to view the Moon from the hovered location.": "Houd Shift ingedrukt om de maan vanaf de aangewezen locatie te bekijken.",

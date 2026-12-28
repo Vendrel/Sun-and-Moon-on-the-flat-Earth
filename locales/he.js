@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "מרקם יום",
+  "Night texture": "מרקם לילה",
+  "Moon texture": "מרקם הירח",
+  "Loading": "בטעינה",
+  "Loaded": "נטען",
+  "Loading failed": "הטעינה נכשלה",
   "Toggle control panel": "פתיחה או סגירה של לוח הבקרה",
   "Pin panel open": "נעיצת הלוח במצב פתוח",
   "Hold Shift to view the Moon from the hovered location.": "יש ללחוץ על Shift כדי לראות את הירח מהמיקום המסומן.",

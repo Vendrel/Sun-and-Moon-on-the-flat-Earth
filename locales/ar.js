@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "نسيج النهار",
+  "Night texture": "نسيج الليل",
+  "Moon texture": "نسيج القمر",
+  "Loading": "جارٍ التحميل",
+  "Loaded": "تم التحميل",
+  "Loading failed": "فشل التحميل",
   "Toggle control panel": "فتح أو إغلاق لوحة التحكم",
   "Pin panel open": "تثبيت اللوحة مفتوحة",
   "Hold Shift to view the Moon from the hovered location.": "اضغط باستمرار على Shift لرؤية القمر من الموقع المشار إليه.",

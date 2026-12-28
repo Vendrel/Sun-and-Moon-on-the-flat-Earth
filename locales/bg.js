@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "Дневна текстура",
+  "Night texture": "Нощна текстура",
+  "Moon texture": "Текстура на Луната",
+  "Loading": "Зареждане",
+  "Loaded": "Заредено",
+  "Loading failed": "Грешка при зареждане",
   "Toggle control panel": "Отвори или затвори панела",
   "Pin panel open": "Закрепи панела отворен",
   "Hold Shift to view the Moon from the hovered location.": "Задръж Shift, за да видиш Луната от посоченото място.",

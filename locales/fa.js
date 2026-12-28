@@ -1,4 +1,10 @@
 export const dictionary = {
+  "Day texture": "بافت روز",
+  "Night texture": "بافت شب",
+  "Moon texture": "بافت ماه",
+  "Loading": "در حال بارگذاری",
+  "Loaded": "بارگذاری شد",
+  "Loading failed": "بارگذاری ناموفق",
   "Toggle control panel": "باز یا بسته کردن پنل کنترل",
   "Pin panel open": "باز نگه داشتن پنل",
   "Hold Shift to view the Moon from the hovered location.": "برای دیدن ماه از نقطهٔ انتخاب‌شده، Shift را نگه دارید.",
