@@ -12,3 +12,10 @@ export function unproject(x, z, radius = 1) {
 export function localDirection(lon, north, east, up) {
   return {x: Math.sin(lon) * north - Math.cos(lon) * east, y: up, z: Math.cos(lon) * north + Math.sin(lon) * east};
 }
+
+// Inverse of the displayed globe's +Y-north orientation.
+export function unprojectGlobe(x,y,z) {
+  const radius=Math.hypot(x,y,z);
+  if(!Number.isFinite(radius)||radius===0)return null;
+  return {lat:Math.asin(Math.max(-1,Math.min(1,y/radius))),lon:Math.atan2(-x,-z)};
+}

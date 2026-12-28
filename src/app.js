@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {t,languages,setLanguage,currentLanguage} from './i18n.mjs';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
-import {project, unproject, localDirection} from './projection.mjs';
+import {project, unproject, unprojectGlobe, localDirection} from './projection.mjs';
 import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,exponentialEase} from './morph.mjs';
 import {sunEcef} from './earth-light.mjs';
 import {cameraConstraints} from './camera-constraints.mjs';
@@ -19,7 +19,7 @@ const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
 let shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
-let arrows=[], freeArrows, freeCity=null, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
+let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
 const diagnostic=location.hostname==='127.0.0.1' && location.hash==='#diagnostics';
 function format(t){return new Date(t).toISOString().slice(0,19)}
@@ -83,6 +83,11 @@ function updatePaths(city){
  }
 }
 
+function cityBehindGlobe(city){
+ if(!city||morph!==1)return false;
+ const p=surfacePoint(city.lat*rad,city.lon*rad,D,1),point=new THREE.Vector3(p.x,p.y,p.z);
+ return point.dot(camera.position.clone().sub(point))<=0;
+}
 function renderMoonView(city,frame){
  const box=$('moon-view');box.hidden=!shiftDown||!city;
  if(box.hidden)return;
@@ -107,8 +112,8 @@ function refresh(){
  const activeCity=morph===0?(hover?.city??freeCity):null;
  if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,moonFrame);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,moonFrame)}}
  updatePaths(activeCity);
- renderMoonView(hover?.city??freeCity,moonFrame);
- if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:(hover?.city??freeCity)?.id??null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
+ renderMoonView(moonViewCity,moonFrame);
+ if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
  renderer.render(scene,camera);
 }
 function schedule(){if(!framePending){framePending=true;requestAnimationFrame(refresh)}}
@@ -134,7 +139,7 @@ async function start(){
  await setupLanguage();
  const data=await fetch('./data/cities.json').then(r=>{if(!r.ok)throw Error(t('The application could not start:'));return r.json()});
  cities=data.cities.filter(c=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&Math.abs(c.lat)<90&&Math.abs(c.lon)<=180);if(!cities.length)throw Error('A városlista üres vagy hibás.');
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.append(renderer.domElement);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.01,100);camera.position.set(0,4.0*dollyFlatEarth,6.6*dollyFlatEarth);camera.up.set(0,1,0);controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minDistance=3.0;controls.maxDistance=13;controls.minPolarAngle=.08;controls.maxPolarAngle=1.48;controls.addEventListener('change',schedule);controls.addEventListener('start',()=>{cameraInteracting=true;freeCity=null;hover=null;tooltip.hidden=true;schedule()});controls.addEventListener('end',()=>{cameraInteracting=false});
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;viewport.append(renderer.domElement);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.01,100);camera.position.set(0,4.0*dollyFlatEarth,6.6*dollyFlatEarth);camera.up.set(0,1,0);controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.minDistance=3.0;controls.maxDistance=13;controls.minPolarAngle=.08;controls.maxPolarAngle=1.48;controls.addEventListener('change',schedule);controls.addEventListener('start',()=>{cameraInteracting=true;freeCity=null;moonViewCity=null;hover=null;hoverIsBody=false;tooltip.hidden=true;schedule()});controls.addEventListener('end',()=>{cameraInteracting=false});
  const textureLoader=new THREE.TextureLoader();const [texture,nightTexture,moonImage]=await Promise.all([textureLoader.loadAsync('./earth_bluemarble.jpg'),textureLoader.loadAsync('./earth-night-texture.jpg'),textureLoader.loadAsync('./moon-texture.jpg')]);moonTexture=moonImage;moonTexture.colorSpace=THREE.SRGBColorSpace;for(const imageTexture of [texture,nightTexture]){if(imageTexture.image.width>renderer.capabilities.maxTextureSize){const limit=renderer.capabilities.maxTextureSize,canvas=document.createElement('canvas');canvas.width=limit;canvas.height=Math.round(limit*imageTexture.image.height/imageTexture.image.width);canvas.getContext('2d').drawImage(imageTexture.image,0,0,canvas.width,canvas.height);imageTexture.image=canvas;imageTexture.needsUpdate=true;}imageTexture.colorSpace=THREE.SRGBColorSpace;imageTexture.wrapS=THREE.RepeatWrapping;imageTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
  earthMaterial=new THREE.ShaderMaterial({uniforms:{map:{value:texture},nightMap:{value:nightTexture},showTerminator:{value:false},morph:{value:0},sunEcef:{value:new THREE.Vector3(1,0,0)}},vertexShader:`uniform float morph;varying vec2 p;void main(){p=position.xy;float r=length(p)/${D.toFixed(1)};float theta=3.14159265359*morph*r;float scale=1.0+(3.14159265359-1.0)*morph;float sinc=abs(theta)<0.001?1.0-theta*theta/6.0:sin(theta)/theta;float cosc=abs(theta)<0.001?theta/2.0-theta*theta*theta/24.0:2.0*sin(theta/2.0)*sin(theta/2.0)/theta;vec3 curved=vec3(position.xy*scale*sinc,${D.toFixed(1)}*(morph-scale*r*cosc));gl_Position=projectionMatrix*modelViewMatrix*vec4(curved,1.);}`,fragmentShader:`uniform sampler2D map;uniform sampler2D nightMap;uniform bool showTerminator;uniform vec3 sunEcef; varying vec2 p; void main(){float r=length(p)/${D.toFixed(1)};float a=atan(-p.x,p.y);float u=fract((a+3.14159265359)/6.28318530718);float v=1.0-r;vec2 px=dFdx(p),py=dFdy(p);float r2=max(dot(p,p),0.00000001);float rr=max(length(p),0.0001);vec2 gx=vec2((-p.y*px.x+p.x*px.y)/(6.28318530718*r2),-dot(p,px)/(${D.toFixed(1)}*rr));vec2 gy=vec2((-p.y*py.x+p.x*py.y)/(6.28318530718*r2),-dot(p,py)/(${D.toFixed(1)}*rr));vec4 tex=textureGrad(map,vec2(u,v),gx,gy);float latitude=1.57079632679-3.14159265359*r;vec3 normal=vec3(cos(latitude)*cos(a),cos(latitude)*sin(a),sin(latitude));float incidence=dot(normal,normalize(sunEcef));vec4 night=textureGrad(nightMap,vec2(u,v),gx,gy);float dayMask=smoothstep(-0.1045284633,0.1045284633,incidence);vec3 shaded=mix(night.rgb,tex.rgb,dayMask);float width=max(fwidth(incidence),0.00001);float middle=1.0-smoothstep(0.35*width,0.9*width,abs(incidence));float edge1=1.0-smoothstep(0.35*width,0.9*width,abs(incidence-0.1045284633));float edge2=1.0-smoothstep(0.35*width,0.9*width,abs(incidence+0.1045284633));shaded=mix(shaded,vec3(0.65,0.82,0.95),(showTerminator?0.30:0.0)*max(edge1,edge2));shaded=mix(shaded,vec3(0.95,0.98,1.0),(showTerminator?0.50:0.0)*middle);gl_FragColor=vec4(shaded,tex.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
  $('shape-toggle').addEventListener('click',()=>{morphFrom=morph;sunFrom=sunProgress;sunDistanceScale=direction(cities[0],'solar').distanceAU*149597870.7/6378.137;morphTarget=morphTarget===0?1:0;morphStart=performance.now();$('shape-toggle').setAttribute('aria-pressed',String(morphTarget===1));schedule()});
@@ -145,23 +150,31 @@ async function start(){
  select.addEventListener('change',()=>{selected=select.value;schedule()});
  if(MOON_CALIBRATION_ENABLED){$('moon-left').addEventListener('click',()=>setMoonOffset(moonOffset-1));$('moon-right').addEventListener('click',()=>setMoonOffset(moonOffset+1));$('moon-reset').addEventListener('click',()=>setMoonOffset(DEFAULT_MOON_OFFSET));}
  $('moon-calibration').hidden=!MOON_CALIBRATION_ENABLED;setMoonOffset(moonOffset);
- window.addEventListener('keydown',ev=>{if(ev.key==='Shift'&&!shiftDown){shiftDown=true;schedule()}});window.addEventListener('keyup',ev=>{if(ev.key==='Shift'){shiftDown=false;schedule()}});window.addEventListener('blur',()=>{shiftDown=false;schedule()});
+ window.addEventListener('keydown',ev=>{if(ev.key==='Shift'&&!shiftDown){shiftDown=true;if(hover&&cityBehindGlobe(hover.city))tooltip.hidden=true;schedule()}});window.addEventListener('keyup',ev=>{if(ev.key==='Shift'){shiftDown=false;if(hover)tooltip.hidden=false;schedule()}});window.addEventListener('blur',()=>{shiftDown=false;schedule()});
  window.addEventListener('keydown',ev=>{if(!MOON_CALIBRATION_ENABLED||!ev.shiftKey||!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||document.activeElement?.isContentEditable)return;ev.preventDefault();setMoonOffset(moonOffset+(ev.key==='ArrowRight'?1:-1))});
  date.addEventListener('change',()=>{const t=Date.parse(date.value+'Z');if(Number.isFinite(t))setTime(t);else date.value=format(instant)});
  $('now').addEventListener('click',()=>setTime(Date.now()));
  slider.addEventListener('pointerdown',()=>{anchor=instant});slider.addEventListener('keydown',()=>{if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
  slider.addEventListener('change',commit);slider.addEventListener('pointerup',commit);slider.addEventListener('pointercancel',commit);slider.addEventListener('blur',commit);
- const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),intersection=new THREE.Vector3();
+ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),sphere=new THREE.Sphere(new THREE.Vector3(),D),intersection=new THREE.Vector3();
  renderer.domElement.addEventListener('pointermove',ev=>{
   if(cameraInteracting)return;
   const rect=renderer.domElement.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);
   const candidates=arrows.flatMap(a=>[a.sun.group,a.moon.group,...(a.sun.globe.visible?[a.sun.globe]:[]),...(a.moon.globe.visible?[a.moon.globe]:[])]);
   const hits=ray.intersectObjects(candidates,true);
-  if(hits.length){hover=hits[0].object.parent.userData;freeCity=null;tooltip.textContent=description(hover.city,hover.v,hover.body);tooltip.style.whiteSpace='pre-line';tooltip.style.left=Math.min(ev.clientX+15,innerWidth-250)+'px';tooltip.style.top=Math.min(ev.clientY+15,innerHeight-100)+'px';tooltip.hidden=false}
-  else{hover=null;tooltip.hidden=true;freeCity=null;if(!cameraInteracting&&morph===0&&ray.ray.intersectPlane(plane,intersection)){const point=unproject(intersection.x,intersection.z,D);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}}
+  if(hits.length){hover=hits[0].object.parent.userData;hoverIsBody=hits[0].object.geometry instanceof THREE.SphereGeometry;freeCity=null;tooltip.textContent=description(hover.city,hover.v,hover.body);tooltip.style.whiteSpace='pre-line';tooltip.style.left=Math.min(ev.clientX+15,innerWidth-250)+'px';tooltip.style.top=Math.min(ev.clientY+15,innerHeight-100)+'px';tooltip.hidden=shiftDown&&cityBehindGlobe(hover.city)}
+  else{hover=null;hoverIsBody=false;tooltip.hidden=true;freeCity=null;let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}
+  moonViewCity=hoverIsBody?null:(hover?.city??freeCity);
+  if(morph===1){
+   const near=ray.ray.intersectSphere(sphere,intersection),surface=near?unprojectGlobe(near.x,near.y,near.z):null;
+   const surfaceCity=surface?{id:'pointer',name:'',country:'',lat:surface.lat/rad,lon:surface.lon/rad,heightM:0}:null;
+   if(hoverIsBody){if(near&&hits[0].distance>ray.ray.origin.distanceTo(near))moonViewCity=surfaceCity}
+   else if(hover?.city){if(cityBehindGlobe(hover.city))moonViewCity=surfaceCity}
+   else moonViewCity=surfaceCity;
+  }
   schedule();
  });
- renderer.domElement.addEventListener('pointerleave',()=>{tooltip.hidden=true;hover=null;freeCity=null;schedule()});renderer.domElement.addEventListener('click',()=>{if(hover){selected=hover.city.id;select.value=selected;schedule()}});
+ renderer.domElement.addEventListener('pointerleave',()=>{tooltip.hidden=true;hover=null;hoverIsBody=false;freeCity=null;moonViewCity=null;schedule()});renderer.domElement.addEventListener('click',()=>{if(hover){selected=hover.city.id;select.value=selected;schedule()}});
  viewport.addEventListener('keydown',ev=>{if(ev.shiftKey)return;const key=ev.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_'].includes(key))return;ev.preventDefault();const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));if(key==='ArrowLeft')s.theta-=.12;if(key==='ArrowRight')s.theta+=.12;if(key==='ArrowUp')s.phi=Math.max(controls.minPolarAngle,s.phi-.1);if(key==='ArrowDown')s.phi=Math.min(controls.maxPolarAngle,s.phi+.1);if(key==='+'||key==='=')s.radius=Math.max(controls.minDistance,s.radius*.9);if(key==='-'||key==='_')s.radius=Math.min(controls.maxDistance,s.radius/0.9);camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));controls.update();schedule()});
  window.addEventListener('resize',resize);resize();
 }

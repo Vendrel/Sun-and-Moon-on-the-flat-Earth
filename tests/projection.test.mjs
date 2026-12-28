@@ -25,3 +25,13 @@ test('east and north form a right-handed local frame on the disk',()=>{
  const east=project(0,Math.PI/2),west=project(0,-Math.PI/2);
  assert.ok(east.x<0&&west.x>0);
 });
+
+test('globe surface inverse matches rendered geographic coordinates',async()=>{
+ const {unprojectGlobe}=await import('../src/projection.mjs');
+ const {surfacePoint}=await import('../src/morph.mjs');
+ for(const lat of [-1.4,-.4,0,.7,1.4])for(const lon of [-2,0,1.7]){
+  const p=surfacePoint(lat,lon,2,1),q=unprojectGlobe(p.x,p.y,p.z);
+  assert.ok(Math.abs(q.lat-lat)<1e-10);assert.ok(Math.abs(q.lon-lon)<1e-10);
+ }
+ assert.equal(unprojectGlobe(0,0,0),null);
+});
