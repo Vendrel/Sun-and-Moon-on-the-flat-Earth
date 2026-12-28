@@ -298,7 +298,9 @@ a {
 .language-picker select {
 	position: absolute;
 	right: 0;
-	top: 38px;
+	top: 100%;
+	margin-top: 5px;
+	z-index: 3;
 	min-width: 170px;
 	max-height: 300px;
 	background: #12222e
@@ -557,3 +559,8 @@ header {
 #tooltip .detail-row>.detail-value:nth-child(2){flex-basis:108px}
 #tooltip .detail-value{flex-basis:70px}
 #tooltip .detail-below{flex:1 1 80px}
+
+#now[aria-pressed="true"]{border-color:#8ed8de;background:#24404c;color:#fff}
+
+#city-details .detail-angle-stack{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;text-align:center;line-height:1.2}
+#city-details .detail-compass{font-size:.72rem;color:#a7bac3;white-space:nowrap}

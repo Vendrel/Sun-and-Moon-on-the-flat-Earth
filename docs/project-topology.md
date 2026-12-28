@@ -23,7 +23,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az időgesztus a két érintés kezdeti középpontjától a képernyő 10% és 90% széleihez rendeli a ±24 órát; az elengedés középre állítja a csúszkát.
 
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
-! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja.
+! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja. Induláskor a rendszer másodpercenként a valós időt követi; kézi időválasztás megállítja, a Most gomb újraindítja.
 
 [F] Shift alatti helyi Hold-nézet → [M] src/app.js külön WebGL-nézet és helyi holdi koordináták → hoverelt vagy ad hoc megfigyelő a korongon és a gömbön; az égitestgömbök hoverje elrejti a kisnézetet. A Shift elengedése és az ablak fókuszvesztése elrejti a nézetet.
 

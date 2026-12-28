@@ -21,7 +21,7 @@ const trajectoryRadius=0.009, trajectoryOpacity=0.5;
 const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
-let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
+let liveTime=true, instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
 let tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
@@ -34,7 +34,7 @@ function detailIcon(name){const wrap=document.createElement('span');wrap.classNa
 function detailRow(name,value,withCompass=false){
  const row=document.createElement('div');row.className='detail-row';row.setAttribute('role','group');row.setAttribute('aria-label',t(name==='sun'?'Sun':'Moon'));const body=detailIcon(name);body.title=t(name==='sun'?'Sun':'Moon');row.append(body);
  for(const [icon,label,number] of [['azimuth','Azimuth',value.azimuth],['altitude','Altitude',value.altitude]]){
-  const cell=document.createElement('span');cell.className='detail-value';const angle=number===null?t('undefined'):number.toFixed(1)+'°',compass=withCompass&&icon==='azimuth'?compassPoint(number,t('Compass cardinals')):null;const text=angle+(compass?' '+compass:'');cell.setAttribute('aria-label',`${t(label)}: ${text}`);cell.title=t(label);const display=document.createElement('b');display.textContent=text;cell.append(detailIcon(icon),display);row.append(cell);
+  const cell=document.createElement('span');cell.className='detail-value';const angle=number===null?t('undefined'):number.toFixed(1)+'°',compass=icon==='azimuth'?compassPoint(number,t('Compass cardinals')):null;const text=angle+(compass?' '+compass:'');cell.setAttribute('aria-label',`${t(label)}: ${text}`);cell.title=t(label);const display=document.createElement('b');display.textContent=withCompass?text:angle;cell.append(detailIcon(icon));if(!withCompass&&compass){const stack=document.createElement('span');stack.className='detail-angle-stack';const direction=document.createElement('span');direction.className='detail-compass';direction.textContent=compass;stack.append(display,direction);cell.append(stack)}else cell.append(display);row.append(cell);
  }
  if(value.altitude<0){const badge=document.createElement('span');badge.className='detail-below';badge.textContent=t('below horizon');row.append(badge)}return row;
 }
@@ -124,11 +124,13 @@ function refresh(){
  }
  updatePaths(activeCity);
  renderMoonView(moonViewCity,moonFrame);
- if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
+ if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',liveTime,offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
  renderer.render(scene,camera);
 }
 function schedule(){if(!framePending){framePending=true;requestAnimationFrame(refresh)}}
-function setTime(t){if(!Number.isFinite(t))return;instant=clamp(Math.round(t/1000)*1000);schedule()}
+function setLiveTime(enabled){liveTime=enabled;$('now').setAttribute('aria-pressed',String(enabled))}
+function setTime(t){if(!Number.isFinite(t))return;setLiveTime(false);instant=clamp(Math.round(t/1000)*1000);schedule()}
+function syncLiveTime(){if(!liveTime)return;const now=clamp(Math.floor(Date.now()/1000)*1000);if(now!==instant){instant=now;schedule()}}
 function commit(){if(anchor===null)return;anchor=null;slider.value='0';$('offset-label').textContent=`0 ${t('hours')}`;schedule()}
 function setMoonOffset(value){moonOffset=((value+180)%360+360)%360-180;$('moon-offset').textContent=`${moonOffset}°`;schedule()}
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);schedule()}
@@ -178,9 +180,9 @@ async function start(){
  $('moon-calibration').hidden=!MOON_CALIBRATION_ENABLED;setMoonOffset(moonOffset);
  window.addEventListener('keydown',ev=>{if(ev.key==='Shift'&&!shiftDown){shiftDown=true;if(hover&&cityBehindGlobe(hover.city))tooltip.hidden=true;schedule()}});window.addEventListener('keyup',ev=>{if(ev.key==='Shift'){shiftDown=false;if(hover)tooltip.hidden=false;schedule()}});window.addEventListener('blur',()=>{shiftDown=false;schedule()});
  window.addEventListener('keydown',ev=>{if(!MOON_CALIBRATION_ENABLED||!ev.shiftKey||!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||document.activeElement?.isContentEditable)return;ev.preventDefault();setMoonOffset(moonOffset+(ev.key==='ArrowRight'?1:-1))});
- date.addEventListener('change',()=>{const t=Date.parse(date.value+'Z');if(Number.isFinite(t))setTime(t);else date.value=format(instant)});
- $('now').addEventListener('click',()=>setTime(Date.now()));
- slider.addEventListener('pointerdown',()=>{anchor=instant});slider.addEventListener('keydown',()=>{if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
+ date.addEventListener('focus',()=>setLiveTime(false));date.addEventListener('change',()=>{const t=Date.parse(date.value+'Z');if(Number.isFinite(t))setTime(t);else date.value=format(instant)});
+ $('now').addEventListener('click',()=>{commit();setLiveTime(true);syncLiveTime()});setLiveTime(true);setInterval(syncLiveTime,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLiveTime()});
+ slider.addEventListener('pointerdown',()=>{setLiveTime(false);anchor=instant});slider.addEventListener('keydown',()=>{setLiveTime(false);if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
  slider.addEventListener('change',commit);slider.addEventListener('pointerup',commit);slider.addEventListener('pointercancel',commit);slider.addEventListener('blur',commit);
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),sphere=new THREE.Sphere(new THREE.Vector3(),D),intersection=new THREE.Vector3();
  function updateHover(ev,hitPoint=ev){
