@@ -14,3 +14,11 @@ export function drawerOpenAfterDrag(startOpen,delta,width){
  if(!(width>0))throw new RangeError('Invalid drawer width');
  return Math.max(0,Math.min(1,(startOpen?1:0)+delta/width))>=.5;
 }
+
+// The panel-side thumb belongs to the right-handed layout, so its tooltip is
+// placed left of the other hand; the screen-edge thumb uses the opposite side.
+export function tooltipHorizontalPosition(x,tooltipWidth,viewportWidth,activeSide,touchOffset=15){
+ const gap=activeSide?touchOffset:15,margin=4;
+ const desired=activeSide==='right'?x-tooltipWidth-gap:x+gap;
+ return Math.max(margin,Math.min(desired,viewportWidth-tooltipWidth-margin));
+}

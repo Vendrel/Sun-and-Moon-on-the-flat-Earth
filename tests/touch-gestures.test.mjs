@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag} from '../src/touch-gestures.mjs';
+import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition} from '../src/touch-gestures.mjs';
 test('two-finger time mapping reaches both 24-hour endpoints from asymmetric starts',()=>{
  for(const start of [100,250,500,700,900]){assert.equal(touchTimeOffset(start,start,1000),0);assert.equal(touchTimeOffset(start,100,1000),start===100?0:-86400);assert.equal(touchTimeOffset(start,900,1000),start===900?0:86400)}
  assert.equal(touchTimeOffset(250,575,1000),43200);assert.equal(touchTimeOffset(250,175,1000),-43200);assert.equal(touchTimeOffset(250,0,1000),-86400);assert.throws(()=>touchTimeOffset(1,2,0));
@@ -10,4 +10,14 @@ test('gesture classification separates coordinated horizontal travel and pinch',
 });
 test('drawer drag snaps at halfway and clamps extremes',()=>{
  assert.equal(drawerOpenAfterDrag(true,-49,100),true);assert.equal(drawerOpenAfterDrag(true,-51,100),false);assert.equal(drawerOpenAfterDrag(false,49,100),false);assert.equal(drawerOpenAfterDrag(false,50,100),true);assert.equal(drawerOpenAfterDrag(false,999,100),true);assert.throws(()=>drawerOpenAfterDrag(true,0,0));
+});
+
+test('tooltip stays on the selected hand side within viewport bounds',()=>{
+ assert.equal(tooltipHorizontalPosition(500,200,1000,'right'),285);
+ assert.equal(tooltipHorizontalPosition(500,200,1000,'left'),515);
+ assert.equal(tooltipHorizontalPosition(500,200,1000,undefined),515);
+ assert.equal(tooltipHorizontalPosition(500,200,1000,'right',90),210);
+ assert.equal(tooltipHorizontalPosition(500,200,1000,'left',90),590);
+ assert.equal(tooltipHorizontalPosition(50,200,1000,'right'),4);
+ assert.equal(tooltipHorizontalPosition(950,200,1000,'left'),796);
 });

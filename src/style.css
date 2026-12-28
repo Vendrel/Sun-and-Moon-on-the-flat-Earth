@@ -476,6 +476,7 @@ header {
 }
 
 .detail-below {
+	text-align: center;
 	flex: 1 1 70px;
 	min-width: 0;
 	color: #afc3cf;

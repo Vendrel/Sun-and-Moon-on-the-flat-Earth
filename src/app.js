@@ -9,7 +9,7 @@ import {cameraConstraints} from './camera-constraints.mjs';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
 import {boundedSphereDistance} from './sphere-placement.mjs';
 import {trajectory} from './trajectories.mjs';
-import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag} from './touch-gestures.mjs';
+import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition} from './touch-gestures.mjs';
 import {lunarFrame,projectedLunarFrame} from './moon-orientation.mjs';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
@@ -120,7 +120,7 @@ function refresh(){
  const activeCity=morph===0?(hover?.city??freeCity):null;
  if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,moonFrame);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,moonFrame)}}
  if(!tooltip.hidden&&tooltipPosition){
-  const city=hover?.city??freeCity;if(city){const data=city.id==='pointer'?(morph===0?{sun:freeArrows.sun.group.userData.v,moon:freeArrows.moon.group.userData.v}:{sun:direction(city,'solar'),moon:direction(city,'moon')}):latest.find(item=>item.id===city.id);if(data){const entries=hover?[[hover.body==='solar'?'sun':'moon',hover.body==='solar'?data.sun:data.moon]]:[['sun',data.sun],['moon',data.moon]];setTooltip(city,entries);tooltip.style.left=Math.max(4,Math.min(tooltipPosition.x+15,innerWidth-tooltip.offsetWidth-4))+'px';tooltip.style.top=Math.max(4,Math.min(tooltipPosition.y+15,innerHeight-tooltip.offsetHeight-4))+'px'}}
+  const city=hover?.city??freeCity;if(city){const data=city.id==='pointer'?(morph===0?{sun:freeArrows.sun.group.userData.v,moon:freeArrows.moon.group.userData.v}:{sun:direction(city,'solar'),moon:direction(city,'moon')}):latest.find(item=>item.id===city.id);if(data){const entries=hover?[[hover.body==='solar'?'sun':'moon',hover.body==='solar'?data.sun:data.moon]]:[['sun',data.sun],['moon',data.moon]];setTooltip(city,entries);tooltip.style.left=tooltipHorizontalPosition(tooltipPosition.x,tooltip.offsetWidth,innerWidth,activeThumb?.side,innerHeight*touchHoverOffset*1)+'px';tooltip.style.top=Math.max(4,Math.min(tooltipPosition.y+15,innerHeight-tooltip.offsetHeight-4))+'px'}}
  }
  updatePaths(activeCity);
  renderMoonView(moonViewCity,moonFrame);
@@ -183,13 +183,13 @@ async function start(){
  slider.addEventListener('pointerdown',()=>{anchor=instant});slider.addEventListener('keydown',()=>{if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
  slider.addEventListener('change',commit);slider.addEventListener('pointerup',commit);slider.addEventListener('pointercancel',commit);slider.addEventListener('blur',commit);
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),sphere=new THREE.Sphere(new THREE.Vector3(),D),intersection=new THREE.Vector3();
- function updateHover(ev){
+ function updateHover(ev,hitPoint=ev){
   if(cameraInteracting)return;
-  const rect=renderer.domElement.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);
+  const rect=renderer.domElement.getBoundingClientRect();const setRay=point=>{pointer.set((point.clientX-rect.left)/rect.width*2-1,-((point.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera)};setRay(hitPoint);
   const candidates=arrows.flatMap(a=>[a.sun.group,a.moon.group,...(a.sun.globe.visible?[a.sun.globe]:[]),...(a.moon.globe.visible?[a.moon.globe]:[])]);
   const hits=ray.intersectObjects(candidates,true);
   if(hits.length){hover=hits[0].object.parent.userData;hoverIsBody=hits[0].object.geometry instanceof THREE.SphereGeometry;freeCity=null;tooltip.hidden=shiftDown&&cityBehindGlobe(hover.city)}
-  else{hover=null;hoverIsBody=false;tooltip.hidden=true;freeCity=null;let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}
+  else{setRay(ev);hover=null;hoverIsBody=false;tooltip.hidden=true;freeCity=null;let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}
   tooltipPosition={x:ev.clientX,y:ev.clientY};if(freeCity)tooltip.hidden=false;
   moonViewCity=hoverIsBody?null:(hover?.city??freeCity);
   if(morph===1){
@@ -210,7 +210,8 @@ async function start(){
   const end=ev=>{if(activeThumb?.id!==ev.pointerId)return;activeThumb=null;touchBlockedUntilClear=touches.size>0;delete document.body.dataset.activeThumb;clearTouchHover()};thumb.addEventListener('pointerup',end);thumb.addEventListener('pointercancel',end);thumb.addEventListener('lostpointercapture',end);
  }
  // Touch hover points 5vh above the finger so the selected location stays visible.
- const updateTouchHover=ev=>updateHover({clientX:ev.clientX,clientY:ev.clientY-innerHeight*touchHoverOffset});
+ // Named targets are hit-tested under the finger; the offset applies to free points.
+ const updateTouchHover=ev=>updateHover({clientX:ev.clientX,clientY:ev.clientY-innerHeight*touchHoverOffset},ev);
  const snapshot=()=>{const a=[...touches.values()];if(a.length!==2)return null;return {centerX:(a[0].x+a[1].x)/2,centerY:(a[0].y+a[1].y)/2,distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
  const applyOrbit=(dx,dy)=>{const sp=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));sp.theta-=2*Math.PI*dx/viewport.clientHeight;sp.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,sp.phi-2*Math.PI*dy/viewport.clientHeight));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));controls.update();schedule()};
  const touchDown=ev=>{if(ev.pointerType!=='touch')return;ev.stopImmediatePropagation();ev.preventDefault();renderer.domElement.setPointerCapture(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateTouchHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1)gesture={mode:'orbit'};if(touches.size===2)gesture={mode:null,start:snapshot(),anchor:instant};};
