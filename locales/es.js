@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Compass cardinals": "N|E|S|O",
   "Day texture": "Textura diurna",
   "Night texture": "Textura nocturna",
   "Moon texture": "Textura lunar",

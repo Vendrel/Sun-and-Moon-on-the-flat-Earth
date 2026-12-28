@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {t,languages,setLanguage,currentLanguage} from './i18n.mjs';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
+import {compassPoint} from './compass.mjs';
 import {project, unproject, unprojectGlobe, localDirection} from './projection.mjs';
 import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,exponentialEase} from './morph.mjs';
 import {sunEcef} from './earth-light.mjs';
@@ -21,24 +22,28 @@ const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
-let activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
+let tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
 const diagnostic=location.hostname==='127.0.0.1' && location.hash==='#diagnostics';
 function format(t){return new Date(t).toISOString().slice(0,19)}
 function direction(city,body){return calculateDirection(body,instant,city.lat,city.lon,city.heightM)}
 
-function formatAngle(v){return `${t('Azimuth')}: ${v.azimuth===null?t('undefined'):v.azimuth.toFixed(1)+'°'} · ${t('Altitude')}: ${v.altitude.toFixed(1)}°${v.altitude<0?' · '+t('below horizon'):''}`}
-function description(city,v,body){return `${city.name} · ${city.country} — ${body==='solar'?t('Sun'):t('Moon')}\n${Math.abs(city.lat).toFixed(3)}° ${city.lat>=0?t('North'):t('South')}, ${Math.abs(city.lon).toFixed(3)}° ${city.lon>=0?t('East'):t('West')}\n${formatAngle(v)}`}
 const detailIcons={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/>',moon:'<path d="M19.3 15.2A8.4 8.4 0 0 1 8.8 4.7 8.5 8.5 0 1 0 19.3 15.2Z"/>',azimuth:'<circle cx="12" cy="12" r="9"/><path d="M15.8 8.2 14 14l-5.8 1.8L10 10l5.8-1.8Z"/><path d="M12 1v2"/>',altitude:'<path d="M3 19h18M5 16a7 7 0 0 1 14 0M12 17V4m-3 3 3-3 3 3"/>'};
 function detailIcon(name){const wrap=document.createElement('span');wrap.className='detail-icon detail-icon-'+name;wrap.setAttribute('aria-hidden','true');wrap.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${detailIcons[name]}</svg>`;return wrap}
-function setDetails(city,sun,moon){
- const root=$('city-details');root.replaceChildren();const strong=document.createElement('strong');strong.textContent=`${city.name} · ${city.country}`;const small=document.createElement('small');small.textContent=`${Math.abs(city.lat).toFixed(3)}° ${city.lat>=0?t('North'):t('South')}, ${Math.abs(city.lon).toFixed(3)}° ${city.lon>=0?t('East'):t('West')}`;root.append(strong,small);
- for(const [name,value,key] of [['sun',sun,'Sun'],['moon',moon,'Moon']]){
-  const row=document.createElement('div');row.className='detail-row';row.setAttribute('role','group');row.setAttribute('aria-label',t(key));const body=detailIcon(name);body.title=t(key);row.append(body);
-  for(const [icon,label,number] of [['azimuth','Azimuth',value.azimuth],['altitude','Altitude',value.altitude]]){const cell=document.createElement('span');cell.className='detail-value';const text=number===null?t('undefined'):number.toFixed(1)+'°';cell.setAttribute('aria-label',`${t(label)}: ${text}`);cell.title=t(label);const display=document.createElement('b');display.textContent=text;cell.append(detailIcon(icon),display);row.append(cell)}
-  if(value.altitude<0){const badge=document.createElement('span');badge.className='detail-below';badge.textContent=t('below horizon');row.append(badge)}root.append(row);
+function detailRow(name,value,withCompass=false){
+ const row=document.createElement('div');row.className='detail-row';row.setAttribute('role','group');row.setAttribute('aria-label',t(name==='sun'?'Sun':'Moon'));const body=detailIcon(name);body.title=t(name==='sun'?'Sun':'Moon');row.append(body);
+ for(const [icon,label,number] of [['azimuth','Azimuth',value.azimuth],['altitude','Altitude',value.altitude]]){
+  const cell=document.createElement('span');cell.className='detail-value';const angle=number===null?t('undefined'):number.toFixed(1)+'°',compass=withCompass&&icon==='azimuth'?compassPoint(number,t('Compass cardinals')):null;const text=angle+(compass?' '+compass:'');cell.setAttribute('aria-label',`${t(label)}: ${text}`);cell.title=t(label);const display=document.createElement('b');display.textContent=text;cell.append(detailIcon(icon),display);row.append(cell);
  }
+ if(value.altitude<0){const badge=document.createElement('span');badge.className='detail-below';badge.textContent=t('below horizon');row.append(badge)}return row;
+}
+function setDetails(city,sun,moon){
+ const root=$('city-details');root.replaceChildren();const strong=document.createElement('strong');strong.textContent=`${city.name} · ${city.country}`;const small=document.createElement('small');small.textContent=`${Math.abs(city.lat).toFixed(3)}° ${city.lat>=0?t('North'):t('South')}, ${Math.abs(city.lon).toFixed(3)}° ${city.lon>=0?t('East'):t('West')}`;root.append(strong,small,detailRow('sun',sun),detailRow('moon',moon));
+}
+function setTooltip(city,entries){
+ tooltip.replaceChildren();if(city.id!=='pointer'){const name=document.createElement('strong');name.className='tooltip-location';name.textContent=`${city.name} · ${city.country}`;tooltip.append(name)}
+ for(const [name,value] of entries)tooltip.append(detailRow(name,value,true));
 }
 // The dots are generated in framebuffer pixels, after projection, so they
 // cannot merge merely because the camera sees the shaft at a shallow angle.
@@ -114,6 +119,9 @@ function refresh(){
  }
  const activeCity=morph===0?(hover?.city??freeCity):null;
  if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,moonFrame);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,moonFrame)}}
+ if(!tooltip.hidden&&tooltipPosition){
+  const city=hover?.city??freeCity;if(city){const data=city.id==='pointer'?(morph===0?{sun:freeArrows.sun.group.userData.v,moon:freeArrows.moon.group.userData.v}:{sun:direction(city,'solar'),moon:direction(city,'moon')}):latest.find(item=>item.id===city.id);if(data){const entries=hover?[[hover.body==='solar'?'sun':'moon',hover.body==='solar'?data.sun:data.moon]]:[['sun',data.sun],['moon',data.moon]];setTooltip(city,entries);tooltip.style.left=Math.max(4,Math.min(tooltipPosition.x+15,innerWidth-tooltip.offsetWidth-4))+'px';tooltip.style.top=Math.max(4,Math.min(tooltipPosition.y+15,innerHeight-tooltip.offsetHeight-4))+'px'}}
+ }
  updatePaths(activeCity);
  renderMoonView(moonViewCity,moonFrame);
  if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
@@ -180,8 +188,9 @@ async function start(){
   const rect=renderer.domElement.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);
   const candidates=arrows.flatMap(a=>[a.sun.group,a.moon.group,...(a.sun.globe.visible?[a.sun.globe]:[]),...(a.moon.globe.visible?[a.moon.globe]:[])]);
   const hits=ray.intersectObjects(candidates,true);
-  if(hits.length){hover=hits[0].object.parent.userData;hoverIsBody=hits[0].object.geometry instanceof THREE.SphereGeometry;freeCity=null;tooltip.textContent=description(hover.city,hover.v,hover.body);tooltip.style.whiteSpace='pre-line';tooltip.style.left=Math.min(ev.clientX+15,innerWidth-250)+'px';tooltip.style.top=Math.min(ev.clientY+15,innerHeight-100)+'px';tooltip.hidden=shiftDown&&cityBehindGlobe(hover.city)}
+  if(hits.length){hover=hits[0].object.parent.userData;hoverIsBody=hits[0].object.geometry instanceof THREE.SphereGeometry;freeCity=null;tooltip.hidden=shiftDown&&cityBehindGlobe(hover.city)}
   else{hover=null;hoverIsBody=false;tooltip.hidden=true;freeCity=null;let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}
+  tooltipPosition={x:ev.clientX,y:ev.clientY};if(freeCity)tooltip.hidden=false;
   moonViewCity=hoverIsBody?null:(hover?.city??freeCity);
   if(morph===1){
    const near=ray.ray.intersectSphere(sphere,intersection),surface=near?unprojectGlobe(near.x,near.y,near.z):null;

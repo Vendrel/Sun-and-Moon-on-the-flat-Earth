@@ -30,6 +30,8 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 [F] Korong-hover és 48 órás pályák → [M] src/trajectories.mjs, [M] src/projection.mjs unproject, [M] src/app.js → helyi Nap/Hold nyilak, gömbök és áttetsző pályák.
 ! A pályák 90 másodperces mintákkal készülnek; a horizont alatti szakaszuk a korong alatt folytatódik, és a korong takarhatja. Az explicit városi nyíl/gömb hover elsőbbséget élvez.
 
+[F] Hover-tooltip → [M] src/app.js, [M] src/compass.mjs, [D] locales/*.js → lokális azimut, 16 pontos lokalizált égtáj, magasság és horizontjelzés; szabad ponton mindkét égitest szerepel.
+
 [F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
 
 [F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.
