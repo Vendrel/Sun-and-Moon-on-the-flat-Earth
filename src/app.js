@@ -14,6 +14,7 @@ const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-66;
 const dollyFlatEarth=0.7;
 // Pályavonalak sugara jelenetegységben, illetve alap-átlátszatlanságuk.
 const trajectoryRadius=0.009, trajectoryOpacity=0.5;
+const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
@@ -67,7 +68,7 @@ function updatePaths(city){
  for(const mesh of pathMeshes){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}pathMeshes=[];
  if(!city)return;
  for(const [body,color] of [['solar',0xffcf77],['moon',0x719bf2]]){
-  const points=trajectory(city,body,instant,D),positions=[],alphas=[],sides=6,radius=trajectoryRadius;
+  const points=trajectory(city,body,instant,D,192*trajectoryResolution),positions=[],alphas=[],sides=6,radius=trajectoryRadius;
   for(let i=0;i<points.length-1;i++){
    const a=points[i],b=points[i+1];if(!a||!b)continue;
    const av=new THREE.Vector3(a.x,a.y,a.z),bv=new THREE.Vector3(b.x,b.y,b.z),axis=bv.clone().sub(av);if(axis.lengthSq()<1e-14)continue;axis.normalize();
