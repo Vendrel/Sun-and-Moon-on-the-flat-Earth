@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "กด Shift ค้างไว้เพื่อดูดวงจันทร์จากตำแหน่งที่ชี้",
   "Astronomical projection": "การฉายภาพทางดาราศาสตร์",
   "Sun and Moon": "Sun and Moon",
   "on the Earth disk": "on the flat Earth",

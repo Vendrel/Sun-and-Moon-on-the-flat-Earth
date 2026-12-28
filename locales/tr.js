@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "İşaretlenen konumdan Ay’ı görmek için Shift tuşunu basılı tut.",
   "Astronomical projection": "Astronomik projeksiyon",
   "Sun and Moon": "Güneş ve Ay",
   "on the Earth disk": "düz Dünya'da",

@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Shift 키를 누르고 있으면 가리킨 위치에서 본 달이 표시됩니다.",
   "Astronomical projection": "천문 투영",
   "Sun and Moon": "태양과 달",
   "on the Earth disk": "평평한 지구에서",

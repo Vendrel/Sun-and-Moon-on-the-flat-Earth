@@ -516,3 +516,5 @@ header {
 	display: block;
 	flex: none
 }
+
+#moon-view{position:fixed;top:20px;right:20px;width:min(180px,30vw);aspect-ratio:1;z-index:6;border:1px solid #6f929e;border-radius:12px;background:#02050a;overflow:hidden;pointer-events:none;box-shadow:0 6px 24px #0009}#moon-view[hidden]{display:none}#moon-view canvas{width:100%;height:100%}.moon-view-hint{margin-bottom:8px}

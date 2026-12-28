@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Κράτησε πατημένο το Shift για να δεις τη Σελήνη από το επιλεγμένο σημείο.",
   "Astronomical projection": "Αστρονομική προβολή",
   "Sun and Moon": "Ήλιος και Σελήνη",
   "on the Earth disk": "στην επίπεδη Γη",

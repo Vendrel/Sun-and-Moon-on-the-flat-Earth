@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Giữ Shift để xem Mặt Trăng từ vị trí đang trỏ.",
   "Astronomical projection": "Phép chiếu thiên văn",
   "Sun and Moon": "Mặt trời và mặt trăng",
   "on the Earth disk": "trên Trái đất phẳng",

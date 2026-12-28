@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Tartsd lenyomva a Shiftet, hogy lásd a Holdat a kijelölt helyről.",
   "Astronomical projection": "Csillagászati vetület",
   "Sun and Moon": "Nap és Hold",
   "on the Earth disk": "a lapos Földön",

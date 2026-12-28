@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Tahan Shift untuk melihat Bulan dari lokasi yang ditunjuk.",
   "Astronomical projection": "Proyeksi astronomi",
   "Sun and Moon": "Matahari dan Bulan",
   "on the Earth disk": "di Bumi datar",

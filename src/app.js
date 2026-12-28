@@ -8,8 +8,8 @@ import {cameraConstraints} from './camera-constraints.mjs';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
 import {boundedSphereDistance} from './sphere-placement.mjs';
 import {trajectory} from './trajectories.mjs';
-import {moonFacingQuaternion} from './moon-orientation.mjs';
-const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-66;
+import {lunarFrame,projectedLunarFrame} from './moon-orientation.mjs';
+const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
 const dollyFlatEarth=0.7;
 // Pályavonalak sugara jelenetegységben, illetve alap-átlátszatlanságuk.
@@ -18,6 +18,7 @@ const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
+let shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let arrows=[], freeArrows, freeCity=null, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
 const diagnostic=location.hostname==='127.0.0.1' && location.hash==='#diagnostics';
@@ -50,14 +51,14 @@ function makeArrow(body){
  const hit=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1,7),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false}));
  g.add(shaft,head,dots,hit);g.renderOrder=10;for(const m of g.children)m.renderOrder=10;scene.add(g);return {group:g,shaft,head,dots,hit,globe,mesh,outline};
 }
-function updateArrow(a,city,v,body,p,sunDirection){
+function updateArrow(a,city,v,body,p,moonFrame){
  const d=surfaceDirection(city.lat*rad,city.lon*rad,v.north,v.east,v.up,morph) || localDirection(city.lon*rad,v.north,v.east,v.up),dir=new THREE.Vector3(d.x,d.y,d.z).normalize(),color=body==='solar'?0xffcf77:0x719bf2;
  a.group.position.set(p.x,p.y+.006*(1-morph),p.z);a.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);const fullLength=arrowSize(arrowLength,morph),length=fullLength-.045;a.shaft.scale.y=length;a.shaft.position.y=length/2;a.shaft.visible=v.up>=0;a.hit.scale.y=fullLength;a.hit.position.y=fullLength/2;a.head.position.y=fullLength-.032;a.dots.material.uniforms.shaftLength.value=length;a.shaft.material.color.setHex(color);a.head.material.color.setHex(color);a.shaft.material.depthTest=morph>.5;a.head.material.depthTest=morph>.5;a.dots.material.depthTest=morph>.5;a.dots.visible=v.up<0;a.dots.material.uniforms.dotColor.value.setHex(color);renderer.getDrawingBufferSize(a.dots.material.uniforms.resolution.value);a.dots.material.uniforms.pixelRatio.value=renderer.getPixelRatio();a.group.userData={city,v,body};
  // The sphere center is on the forward ray at the requested world height.
  const flatOrigin=surfacePoint(city.lat*rad,city.lon*rad,D,0),flatVector=localDirection(city.lon*rad,v.north,v.east,v.up),flatDistance=boundedSphereDistance({x:flatOrigin.x,y:.006,z:flatOrigin.z},flatVector,D/4,D);
  const bodyBlend=body==='solar'?sunProgress:morph;const distance=bodyDistance(flatDistance,v.distanceAU,D,bodyBlend);
  a.globe.visible=flatDistance!==null||morph>0;a.globe.scale.setScalar(1+bodyBlend*((body==='moon'?.2725:109.1)/.035-1));a.outline.visible=hover?.city?.id===city.id;
- if(a.globe.visible){a.globe.position.copy(a.group.position).addScaledVector(dir,distance);a.globe.userData={city,v,body};if(body==='moon'){a.globe.quaternion.copy(moonFacingQuaternion(dir));a.mesh.rotation.y=moonOffset*rad;a.mesh.material.uniforms.sunDirection.value.copy(sunDirection);}}
+ if(a.globe.visible){a.globe.position.copy(a.group.position).addScaledVector(dir,distance);a.globe.userData={city,v,body};if(body==='moon'){const lunar=projectedLunarFrame(moonFrame,instant,city,morph);a.globe.quaternion.copy(lunar.quaternion);a.mesh.rotation.y=moonOffset*rad;a.mesh.material.uniforms.sunDirection.value.copy(lunar.light);}}
  const screen=a.globe.visible&&diagnostic?a.globe.position.clone().project(camera):null;
  return {visible:a.globe.visible,arrowLength:fullLength,outlined:a.globe.visible&&a.outline.visible,distance,position:a.globe.visible?a.globe.position.toArray():null,screen:screen?{x:(screen.x+1)*viewport.clientWidth/2,y:(1-screen.y)*viewport.clientHeight/2,z:screen.z}:null};
 }
@@ -82,19 +83,32 @@ function updatePaths(city){
  }
 }
 
+function renderMoonView(city,frame){
+ const box=$('moon-view');box.hidden=!shiftDown||!city;
+ if(box.hidden)return;
+ if(!moonViewRenderer){
+  moonViewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false});moonViewRenderer.setPixelRatio(Math.min(devicePixelRatio,2));moonViewRenderer.setSize(180,180,false);moonViewRenderer.outputColorSpace=THREE.SRGBColorSpace;box.append(moonViewRenderer.domElement);
+  moonViewScene=new THREE.Scene();moonViewScene.background=new THREE.Color(0x02050a);moonViewCamera=new THREE.OrthographicCamera(-1.25,1.25,1.25,-1.25,.01,20);
+  moonViewMesh=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),freeArrows.moon.mesh.material.clone());moonViewScene.add(moonViewMesh);
+ }
+ const lunar=projectedLunarFrame(frame,instant,city,morph),v=direction(city,'moon'),d=surfaceDirection(city.lat*rad,city.lon*rad,v.north,v.east,v.up,morph);
+ moonViewMesh.quaternion.copy(lunar.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),moonOffset*rad));moonViewMesh.material.uniforms.sunDirection.value.copy(lunar.light);
+ const dir=new THREE.Vector3(d.x,d.y,d.z);moonViewCamera.position.copy(dir).multiplyScalar(-4);const localUp=surfaceDirection(city.lat*rad,city.lon*rad,0,0,1,morph);moonViewCamera.up.set(localUp.x,localUp.y,localUp.z);if(Math.abs(moonViewCamera.up.dot(dir))>.9999){const north=surfaceDirection(city.lat*rad,city.lon*rad,1,0,0,morph);moonViewCamera.up.set(north.x,north.y,north.z)}moonViewCamera.lookAt(0,0,0);moonViewRenderer.render(moonViewScene,moonViewCamera);
+}
 function refresh(){
  framePending=false; date.value=format(instant); latest=[];if(morph!==morphTarget){const f=Math.min(1,(performance.now()-morphStart)/3000);morph=morphFrom+(morphTarget-morphFrom)*(f*f*(3-2*f));sunProgress=sunFrom+(morphTarget-sunFrom)*exponentialEase(f,sunDistanceScale,morphTarget===1);if(f===1){morph=morphTarget;sunProgress=morphTarget;}else schedule();}const dolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;camera.position.sub(controls.target).multiplyScalar(dolly/appliedDolly).add(controls.target);appliedDolly=dolly;earthMaterial.uniforms.morph.value=morph;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
- const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
+ const moonFrame=lunarFrame(instant);const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
  for(const [id,v,label] of [['sky-sun',refSun,t('Sun')],['sky-moon',refMoon,t('Moon')]]){const el=$(id);el.hidden=morph<0.98;if(!el.hidden){const lat=reference.lat*rad,lon=reference.lon*rad,p=surfacePoint(lat,lon,D,1),d=surfaceDirection(lat,lon,v.north,v.east,v.up,1),u=new THREE.Vector3(p.x+d.x*v.distanceAU*149597870.7/6378.137*D,p.y+d.y*v.distanceAU*149597870.7/6378.137*D,p.z+d.z*v.distanceAU*149597870.7/6378.137*D).normalize().multiplyScalar(D*1.6).project(camera);const bounds=viewport.getBoundingClientRect();el.hidden=u.z>1;const sx=Math.max(-.94,Math.min(.86,u.x)),sy=Math.max(-.9,Math.min(.9,u.y));el.style.left=(bounds.left+(sx+1)*bounds.width/2)+'px';el.style.top=(bounds.top+(1-sy)*bounds.height/2)+'px';el.textContent=(id==='sky-sun'?'☀ ':'☾ ')+label+' · '+(id==='sky-moon'?Math.round(v.distanceAU*149597870.7).toLocaleString()+' km':v.distanceAU.toFixed(5)+' AU');}}
  for(let i=0;i<cities.length;i++){
   const city=cities[i],sun=direction(city,'solar'),moon=direction(city,'moon'),p=surfacePoint(city.lat*rad,city.lon*rad,D,morph);
-  const sd=surfaceDirection(city.lat*rad,city.lon*rad,sun.north,sun.east,sun.up,morph) || localDirection(city.lon*rad,sun.north,sun.east,sun.up),sunDirection=new THREE.Vector3(sd.x,sd.y,sd.z).normalize();const sunSphere=updateArrow(arrows[i].sun,city,sun,'solar',p,sunDirection),moonSphere=updateArrow(arrows[i].moon,city,moon,'moon',p,sunDirection);latest.push({id:city.id,position:p,sun,moon,spheres:{sun:sunSphere,moon:moonSphere},style:{sun:{color:'#ffcf77',pattern:sun.up<0?'screen-dots':'solid'},moon:{color:'#719bf2',pattern:moon.up<0?'screen-dots':'solid'}}});
+  const sunSphere=updateArrow(arrows[i].sun,city,sun,'solar',p,moonFrame),moonSphere=updateArrow(arrows[i].moon,city,moon,'moon',p,moonFrame);latest.push({id:city.id,position:p,sun,moon,spheres:{sun:sunSphere,moon:moonSphere},style:{sun:{color:'#ffcf77',pattern:sun.up<0?'screen-dots':'solid'},moon:{color:'#719bf2',pattern:moon.up<0?'screen-dots':'solid'}}});
   if(city.id===selected)setDetails(city,sun,moon);
  }
  const activeCity=morph===0?(hover?.city??freeCity):null;
- if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0),sd=surfaceDirection(freeCity.lat*rad,freeCity.lon*rad,sun.north,sun.east,sun.up,0),sunDir=new THREE.Vector3(sd.x,sd.y,sd.z);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,sunDir);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,sunDir)}}
+ if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,moonFrame);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,moonFrame)}}
  updatePaths(activeCity);
- if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
+ renderMoonView(hover?.city??freeCity,moonFrame);
+ if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',offset:Number(slider.value),selected,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,freeCity,cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:(hover?.city??freeCity)?.id??null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far},status:'ready'});
  renderer.render(scene,camera);
 }
 function schedule(){if(!framePending){framePending=true;requestAnimationFrame(refresh)}}
@@ -105,12 +119,12 @@ function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.as
 
 function translateUI(){
  const text=(sel,key)=>{const el=document.querySelector(sel);if(el)el.textContent=t(key)};
- text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
+ text('.moon-view-hint','Hold Shift to view the Moon from the hovered location.');text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
  text('.intro','One moment, many horizons. Explore where the Sun and Moon appear from places around the world.');
  document.querySelector('label[for=datetime]').firstChild.textContent=t('DATE AND TIME')+' ';text('#now','Now');text('label[for=offset]','TIME SHIFT');text('.time-label output','hours');$('offset-label').textContent=`${(Number(slider.value)/3600).toFixed(2)} ${t('hours')}`;
  text('.hint','Release the slider to keep the selected time and return the handle to the center.');text('label[for=city]','LOCATION');$('city-count').textContent=`${cities.length} ${t('places')}`;
  text('.calibration > span','Moon texture offset');text('#moon-reset','Reset');text('.calibration small','Shift + Left / Right');const legend=document.querySelectorAll('.legend span');legend[0].lastChild.textContent=' '+t('Sun');legend[1].lastChild.textContent=' '+t('Moon');legend[2].textContent=t('Dotted: below horizon');
- text('footer > p','Drag to orbit · scroll to zoom · hover an arrow or sphere for details. Focus the scene and use arrow keys and +/− to control the camera.');text('summary','About the model and sources');const pp=document.querySelectorAll('details p');pp[0].textContent=t('The disk is a north-pole azimuthal equidistant projection. The arrows show local Sun and Moon directions observed on a spherical Earth; their lengths are arbitrary. The projection is not the physical shape of the Earth. The lines do not necessarily meet at one Sun or Moon.');pp[1].textContent=t('Calculation: Astronomy Engine, without atmospheric refraction. Cities: GeoNames, CC BY 4.0. The source of the Earth texture is unverified. Historical UTC conventions and future estimates of Earth rotation increase uncertainty.');
+ text('footer > p:not(.moon-view-hint)','Drag to orbit · scroll to zoom · hover an arrow or sphere for details. Focus the scene and use arrow keys and +/− to control the camera.');text('summary','About the model and sources');const pp=document.querySelectorAll('details p');pp[0].textContent=t('The disk is a north-pole azimuthal equidistant projection. The arrows show local Sun and Moon directions observed on a spherical Earth; their lengths are arbitrary. The projection is not the physical shape of the Earth. The lines do not necessarily meet at one Sun or Moon.');pp[1].textContent=t('Calculation: Astronomy Engine, without atmospheric refraction. Cities: GeoNames, CC BY 4.0. The source of the Earth texture is unverified. Historical UTC conventions and future estimates of Earth rotation increase uncertainty.');
  viewport.setAttribute('aria-label',t('Interactive 3D Earth disk. Use arrow keys and plus or minus.'));slider.setAttribute('aria-label',t('Time offset in seconds'));$('city').setAttribute('aria-label',t('Select location'));$('terminator-toggle').setAttribute('aria-label',t('Terminator lines'));$('terminator-toggle').title=t('Terminator lines');$('language-toggle').setAttribute('aria-label',t('Language'));$('language').setAttribute('aria-label',t('Language'));$('moon-left').setAttribute('aria-label',t('Rotate Moon texture left'));$('moon-right').setAttribute('aria-label',t('Rotate Moon texture right'));
  document.documentElement.lang=currentLanguage;document.documentElement.dir=['ar','he','fa','ur'].includes(currentLanguage)?'rtl':'ltr';$('language').options[0].textContent=t('Automatic');document.querySelector('.range-labels').children[0].textContent='−24 '+t('hours');document.querySelector('.range-labels').children[2].textContent='+24 '+t('hours');if(renderer)schedule();
 }
@@ -131,6 +145,7 @@ async function start(){
  select.addEventListener('change',()=>{selected=select.value;schedule()});
  if(MOON_CALIBRATION_ENABLED){$('moon-left').addEventListener('click',()=>setMoonOffset(moonOffset-1));$('moon-right').addEventListener('click',()=>setMoonOffset(moonOffset+1));$('moon-reset').addEventListener('click',()=>setMoonOffset(DEFAULT_MOON_OFFSET));}
  $('moon-calibration').hidden=!MOON_CALIBRATION_ENABLED;setMoonOffset(moonOffset);
+ window.addEventListener('keydown',ev=>{if(ev.key==='Shift'&&!shiftDown){shiftDown=true;schedule()}});window.addEventListener('keyup',ev=>{if(ev.key==='Shift'){shiftDown=false;schedule()}});window.addEventListener('blur',()=>{shiftDown=false;schedule()});
  window.addEventListener('keydown',ev=>{if(!MOON_CALIBRATION_ENABLED||!ev.shiftKey||!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||document.activeElement?.isContentEditable)return;ev.preventDefault();setMoonOffset(moonOffset+(ev.key==='ArrowRight'?1:-1))});
  date.addEventListener('change',()=>{const t=Date.parse(date.value+'Z');if(Number.isFinite(t))setTime(t);else date.value=format(instant)});
  $('now').addEventListener('click',()=>setTime(Date.now()));

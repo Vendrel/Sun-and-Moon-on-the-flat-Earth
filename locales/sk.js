@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Podrž Shift a uvidíš Mesiac z označeného miesta.",
   "Astronomical projection": "Astronomická projekcia",
   "Sun and Moon": "Slnko a Mesiac",
   "on the Earth disk": "na plochej Zemi",

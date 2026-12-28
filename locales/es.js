@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Mantén pulsada la tecla Mayús para ver la Luna desde el lugar señalado.",
   "Astronomical projection": "Proyección astronómica",
   "Sun and Moon": "sol y luna",
   "on the Earth disk": "en la tierra plana",

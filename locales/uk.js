@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Утримуйте Shift, щоб побачити Місяць із зазначеного місця.",
   "Astronomical projection": "Астрономічна проекція",
   "Sun and Moon": "Сонце і Місяць",
   "on the Earth disk": "на плоскій Землі",

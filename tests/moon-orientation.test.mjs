@@ -10,3 +10,12 @@ test('moon local forward faces its own city, including near zenith',()=>{
  }
  assert.throws(()=>moonFacingQuaternion(new Vector3()));
 });
+
+test('lunar texture illumination remains fixed across observers and morph states',async()=>{
+ const {lunarFrame,projectedLunarFrame}=await import('../src/moon-orientation.mjs');
+ const time=Date.parse('2024-06-21T12:00:00Z'),frame=lunarFrame(time),reference=frame.light.clone().applyQuaternion(new (await import('../vendor/three/build/three.module.js')).Quaternion().setFromRotationMatrix(new (await import('../vendor/three/build/three.module.js')).Matrix4().makeBasis(frame.x,frame.y,frame.z)).invert());
+ for(const [lat,lon] of [[47.5,19],[-33.87,151.21],[0,-78.47],[51.5,0],[89,120]])for(const blend of [0,.5,1]){
+  const {quaternion,light}=projectedLunarFrame(frame,time,{lat,lon},blend),local=light.clone().applyQuaternion(quaternion.clone().invert());
+  assert.ok(local.distanceTo(reference)<1e-10,`${lat},${lon},${blend}`);
+ }
+});

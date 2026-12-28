@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "চিহ্নিত স্থান থেকে চাঁদ দেখতে Shift চেপে ধরুন।",
   "Astronomical projection": "জ্যোতির্বিজ্ঞানের অভিক্ষেপ",
   "Sun and Moon": "সূর্য ও চন্দ্র",
   "on the Earth disk": "সমতল পৃথিবীতে",

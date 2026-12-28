@@ -12,13 +12,15 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság.
 
 [F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
-! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást és a helyi Nap-irányból kapnak fényt; a horizont alatti eset felhasználói döntésre vár.
+! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.
 
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.
 
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
 ! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja.
+
+[F] Shift alatti helyi Hold-nézet → [M] src/app.js külön WebGL-nézet és helyi holdi koordináták → hoverelt vagy ad hoc megfigyelő. A Shift elengedése és az ablak fókuszvesztése elrejti a nézetet.
 
 [F] Korong-hover és 48 órás pályák → [M] src/trajectories.mjs, [M] src/projection.mjs unproject, [M] src/app.js → helyi Nap/Hold nyilak, gömbök és áttetsző pályák.
 ! A pályák 90 másodperces mintákkal készülnek; a horizont alatti szakaszuk a korong alatt folytatódik, és a korong takarhatja. Az explicit városi nyíl/gömb hover elsőbbséget élvez.

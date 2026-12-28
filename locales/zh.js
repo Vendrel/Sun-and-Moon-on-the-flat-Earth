@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "按住 Shift 可查看所指位置看到的月球。",
   "Astronomical projection": "天文投影",
   "Sun and Moon": "太阳和月亮",
   "on the Earth disk": "在平坦的地球上",

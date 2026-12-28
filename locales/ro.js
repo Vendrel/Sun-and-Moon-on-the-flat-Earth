@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold Shift to view the Moon from the hovered location.": "Ține apăsat Shift pentru a vedea Luna din locul indicat.",
   "Astronomical projection": "Proiecția astronomică",
   "Sun and Moon": "Soarele și Luna",
   "on the Earth disk": "pe Pământul plat",
