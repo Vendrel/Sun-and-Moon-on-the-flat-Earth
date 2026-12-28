@@ -536,3 +536,13 @@ header {
 .panel-pin:hover .panel-pin-icon{border-color:#82cbd1}
 
 @media (prefers-reduced-motion:reduce){.panel-drawer,.panel-pin-icon,.panel-pin-icon svg{transition:none}}
+
+@media (pointer:coarse){
+ #panel-handle{touch-action:none}
+ .panel-drawer.is-dragging{transition:none}
+ .hover-thumb{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));width:82px;height:104px;background:url("../huvelykujj-neon.png") center/contain no-repeat;z-index:7;touch-action:none;user-select:none;-webkit-user-select:none}
+ #hover-thumb-right{position:absolute;right:-84px}
+ #hover-thumb-left{right:4px;transform:scaleX(-1)}
+ body[data-active-thumb="right"] #hover-thumb-left,body[data-active-thumb="left"] #hover-thumb-right{visibility:hidden}
+}
+@media (pointer:fine){.hover-thumb{display:none}}

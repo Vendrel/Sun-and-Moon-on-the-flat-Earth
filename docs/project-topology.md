@@ -17,6 +17,9 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.
 
+[F] Érintéses gesztusok → [M] src/touch-gestures.mjs, [M] src/app.js → fiók húzása, kétujjas időeltolás vagy pinch, hüvelykujj-zónával aktivált korong-hover.
+! Az időgesztus a két érintés kezdeti középpontjától a képernyő 10% és 90% széleihez rendeli a ±24 órát; az elengedés középre állítja a csúszkát.
+
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
 ! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja.
 

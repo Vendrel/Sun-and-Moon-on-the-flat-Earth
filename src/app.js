@@ -8,6 +8,7 @@ import {cameraConstraints} from './camera-constraints.mjs';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
 import {boundedSphereDistance} from './sphere-placement.mjs';
 import {trajectory} from './trajectories.mjs';
+import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag} from './touch-gestures.mjs';
 import {lunarFrame,projectedLunarFrame} from './moon-orientation.mjs';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
@@ -18,7 +19,7 @@ const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
-let shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
+let activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
 const diagnostic=location.hostname==='127.0.0.1' && location.hash==='#diagnostics';
@@ -139,8 +140,9 @@ function setupPanelDrawer(){
  const drawer=document.querySelector('.panel-drawer'),panel=$('control-panel'),pin=$('panel-pin'),handle=$('panel-handle');
  let blockedHover=false;
  const setOpen=open=>{drawer.dataset.open=String(open);handle.setAttribute('aria-expanded',String(open));panel.inert=!open};
+ let drag=null,suppressClick=false;handle.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='touch')return;suppressClick=false;drag={id:ev.pointerId,start:ev.clientX,open:drawer.dataset.open==='true',width:drawer.getBoundingClientRect().width,moved:false};handle.setPointerCapture(ev.pointerId)});handle.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.id)return;const delta=ev.clientX-drag.start;if(Math.abs(delta)>5)drag.moved=true;if(!drag.moved)return;drawer.classList.add('is-dragging');const fraction=Math.max(0,Math.min(1,(drag.open?1:0)+delta/drag.width));drawer.style.transform=`translateX(${(fraction-1)*100}%)`});const finishDrag=ev=>{if(!drag||ev.pointerId!==drag.id)return;const state=drag,open=ev.type==='pointercancel'?state.open:drawerOpenAfterDrag(state.open,ev.clientX-state.start,state.width);drag=null;if(!state.moved)return;suppressClick=true;drawer.classList.remove('is-dragging');drawer.style.transform='';if(!open)pin.checked=false;blockedHover=true;setOpen(open)};handle.addEventListener('pointerup',finishDrag);handle.addEventListener('pointercancel',finishDrag);
  pin.addEventListener('change',()=>{if(pin.checked){blockedHover=false;setOpen(true)}else{blockedHover=true;setOpen(false);handle.focus({preventScroll:true})}});
- handle.addEventListener('click',()=>{const open=drawer.dataset.open!=='true';if(!open){pin.checked=false;blockedHover=true}else blockedHover=false;setOpen(open)});
+ handle.addEventListener('click',()=>{if(suppressClick){suppressClick=false;return}const open=drawer.dataset.open!=='true';if(!open){pin.checked=false;blockedHover=true}else blockedHover=false;setOpen(open)});
  drawer.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'&&!blockedHover)setOpen(true)});
  drawer.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){blockedHover=false;if(!pin.checked&&(!drawer.contains(document.activeElement)||document.activeElement===handle))setOpen(false)}});
  drawer.addEventListener('focusin',ev=>{if(ev.target!==handle)setOpen(true)});
@@ -170,7 +172,7 @@ async function start(){
  slider.addEventListener('pointerdown',()=>{anchor=instant});slider.addEventListener('keydown',()=>{if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
  slider.addEventListener('change',commit);slider.addEventListener('pointerup',commit);slider.addEventListener('pointercancel',commit);slider.addEventListener('blur',commit);
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),sphere=new THREE.Sphere(new THREE.Vector3(),D),intersection=new THREE.Vector3();
- renderer.domElement.addEventListener('pointermove',ev=>{
+ function updateHover(ev){
   if(cameraInteracting)return;
   const rect=renderer.domElement.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,-((ev.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera);
   const candidates=arrows.flatMap(a=>[a.sun.group,a.moon.group,...(a.sun.globe.visible?[a.sun.globe]:[]),...(a.moon.globe.visible?[a.moon.globe]:[])]);
@@ -186,8 +188,22 @@ async function start(){
    else moonViewCity=surfaceCity;
   }
   schedule();
- });
+ }
+ renderer.domElement.addEventListener('pointermove',ev=>{if(ev.pointerType!=='touch')updateHover(ev)});
  renderer.domElement.addEventListener('pointerleave',()=>{tooltip.hidden=true;hover=null;hoverIsBody=false;freeCity=null;moonViewCity=null;schedule()});renderer.domElement.addEventListener('click',()=>{if(hover){selected=hover.city.id;select.value=selected;schedule()}});
+ const touches=new Map();let gesture=null,touchBlockedUntilClear=false;
+ const clearTouchHover=()=>{hover=null;freeCity=null;moonViewCity=null;hoverIsBody=false;tooltip.hidden=true;schedule()};
+ for(const [id,side] of [['hover-thumb-right','right'],['hover-thumb-left','left']]){
+  const thumb=$(id);thumb.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='touch'||activeThumb)return;ev.preventDefault();if(gesture?.mode==='time')commit();gesture=null;activeThumb={id:ev.pointerId,side};document.body.dataset.activeThumb=side;thumb.setPointerCapture(ev.pointerId)});
+  const end=ev=>{if(activeThumb?.id!==ev.pointerId)return;activeThumb=null;touchBlockedUntilClear=touches.size>0;delete document.body.dataset.activeThumb;clearTouchHover()};thumb.addEventListener('pointerup',end);thumb.addEventListener('pointercancel',end);thumb.addEventListener('lostpointercapture',end);
+ }
+ const snapshot=()=>{const a=[...touches.values()];if(a.length!==2)return null;return {centerX:(a[0].x+a[1].x)/2,centerY:(a[0].y+a[1].y)/2,distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
+ const applyOrbit=(dx,dy)=>{const sp=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));sp.theta-=2*Math.PI*dx/viewport.clientHeight;sp.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,sp.phi-2*Math.PI*dy/viewport.clientHeight));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));controls.update();schedule()};
+ const touchDown=ev=>{if(ev.pointerType!=='touch')return;ev.stopImmediatePropagation();ev.preventDefault();renderer.domElement.setPointerCapture(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1)gesture={mode:'orbit'};if(touches.size===2)gesture={mode:null,start:snapshot(),anchor:instant};};
+ const touchMove=ev=>{if(ev.pointerType!=='touch'||!touches.has(ev.pointerId))return;ev.stopImmediatePropagation();ev.preventDefault();const previous=touches.get(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1&&gesture?.mode==='orbit'){clearTouchHover();applyOrbit(ev.clientX-previous.x,ev.clientY-previous.y)}else if(touches.size===2&&gesture){const now=snapshot();if(!gesture.mode){gesture.mode=classifyTwoFinger(gesture.start,now);if(gesture.mode==='time')anchor=gesture.anchor;if(gesture.mode==='camera')gesture.last=gesture.start}if(gesture.mode==='time'){const delta=touchTimeOffset(gesture.start.centerX,now.centerX,innerWidth);slider.value=String(delta);setTime(gesture.anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`}else if(gesture.mode==='camera'){const ratio=gesture.last.distance/Math.max(now.distance,1);const offset=camera.position.clone().sub(controls.target),length=Math.max(controls.minDistance,Math.min(controls.maxDistance,offset.length()*ratio));camera.position.copy(controls.target).add(offset.setLength(length));gesture.last=now;controls.update();schedule()}}};
+ const touchEnd=ev=>{if(ev.pointerType!=='touch'||!touches.has(ev.pointerId))return;ev.stopImmediatePropagation();touches.delete(ev.pointerId);if(touches.size===0)touchBlockedUntilClear=false;if(gesture?.mode==='time')commit();gesture=null;if(activeThumb)clearTouchHover();};
+ for(const [type,fn] of [['pointerdown',touchDown],['pointermove',touchMove],['pointerup',touchEnd],['pointercancel',touchEnd]])renderer.domElement.addEventListener(type,fn,{capture:true,passive:false});
+ window.addEventListener('blur',()=>{activeThumb=null;delete document.body.dataset.activeThumb;touches.clear();gesture=null;touchBlockedUntilClear=false;commit();clearTouchHover()});
  viewport.addEventListener('keydown',ev=>{if(ev.shiftKey)return;const key=ev.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_'].includes(key))return;ev.preventDefault();const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));if(key==='ArrowLeft')s.theta-=.12;if(key==='ArrowRight')s.theta+=.12;if(key==='ArrowUp')s.phi=Math.max(controls.minPolarAngle,s.phi-.1);if(key==='ArrowDown')s.phi=Math.min(controls.maxPolarAngle,s.phi+.1);if(key==='+'||key==='=')s.radius=Math.max(controls.minDistance,s.radius*.9);if(key==='-'||key==='_')s.radius=Math.min(controls.maxDistance,s.radius/0.9);camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));controls.update();schedule()});
  window.addEventListener('resize',resize);resize();
 }

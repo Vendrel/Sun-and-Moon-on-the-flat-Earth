@@ -57,3 +57,7 @@ A korong meridiánjai körívekké hajlanak; a shader és a városok pozíciója
 ## Korong-hover és pályagörbék
 
 A kalibrált dollyFlatEarth érték 0.6. A városi nyíl vagy gömb hover két 48 órás, negyedóránként mintavételezett pályát rajzol, egyórás végfakulással. A szabad korongpontra mutatás inverz vetülettel átmeneti megfigyelőt hoz létre; az explicit városi hover elsőbbséget élvez. A horizont alatti pályaszakasz a korong alatt folytatódik, és takarásban lehet. A 26 Node-teszt sikeres; a böngésző diagnosztikája városi és szabad ponton is két pályát jelzett. A vizuális megjelenés felhasználói ellenőrzésre vár.
+
+## Érintéses vezérlés – felhasználói tesztelésre vár
+
+A fiók fogantyúja érintéssel húzható és félútnál a közelebbi állapotba pattan. A canvas kétujjas mozgása az elmozdulás alapján időeltolás vagy pinch; a hüvelykujj-zóna melletti másik ujj hoverként működik. A 31 Node-teszt sikeres; a böngésző ready állapota és a két zóna DOM-jelenléte ellenőrzött. Valódi iPad-érintés, gesztusütközés és vizuális megítélés még nem ellenőrzött.
