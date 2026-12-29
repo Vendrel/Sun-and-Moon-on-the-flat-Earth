@@ -32,6 +32,8 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Hover-tooltip → [M] src/app.js, [M] src/compass.mjs, [D] locales/*.js → lokális azimut, 16 pontos lokalizált égtáj, magasság és horizontjelzés; szabad ponton mindkét égitest szerepel.
 
+[F] Egyéni helyszín → [M] src/coordinates.mjs, [M] src/app.js → egy munkamenetben tárolt koordinátapár, magenta és cián nyilak, lokalizált koordinátás tooltip.
+
 [F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
 
 [F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.

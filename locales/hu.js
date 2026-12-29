@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Egyéni…",
+  "Latitude": "Földrajzi szélesség",
+  "Longitude": "Földrajzi hosszúság",
   "Compass cardinals": "É|K|D|Ny",
   "Day texture": "Nappali textúra",
   "Night texture": "Éjszakai textúra",

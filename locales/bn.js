@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "কাস্টম…",
+  "Latitude": "অক্ষাংশ",
+  "Longitude": "দ্রাঘিমাংশ",
   "Compass cardinals": "উ|পূ|দ|প",
   "Day texture": "দিনের টেক্সচার",
   "Night texture": "রাতের টেক্সচার",

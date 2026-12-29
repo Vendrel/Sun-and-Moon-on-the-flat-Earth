@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Prilagođeno…",
+  "Latitude": "Zemljopisna širina",
+  "Longitude": "Zemljopisna dužina",
   "Compass cardinals": "S|I|J|Z",
   "Day texture": "Dnevna tekstura",
   "Night texture": "Noćna tekstura",

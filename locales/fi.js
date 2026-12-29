@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Oma sijainti…",
+  "Latitude": "Leveysaste",
+  "Longitude": "Pituusaste",
   "Compass cardinals": "P|I|E|L",
   "Day texture": "Päivätekstuuri",
   "Night texture": "Yötekstuuri",

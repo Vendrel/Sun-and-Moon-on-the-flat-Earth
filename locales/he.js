@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "מיקום מותאם…",
+  "Latitude": "קו רוחב",
+  "Longitude": "קו אורך",
   "Compass cardinals": "צ|מז|ד|מע",
   "Day texture": "מרקם יום",
   "Night texture": "מרקם לילה",

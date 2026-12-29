@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Custom…",
+  "Latitude": "Latitude",
+  "Longitude": "Longitude",
   "Compass cardinals": "N|E|S|W",
   "Day texture": "Day texture",
   "Night texture": "Night texture",

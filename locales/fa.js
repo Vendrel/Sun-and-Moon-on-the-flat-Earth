@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "سفارشی…",
+  "Latitude": "عرض جغرافیایی",
+  "Longitude": "طول جغرافیایی",
   "Compass cardinals": "ش|ش‌ق|ج|غ",
   "Day texture": "بافت روز",
   "Night texture": "بافت شب",

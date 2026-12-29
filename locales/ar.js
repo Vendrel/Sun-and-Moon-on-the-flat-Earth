@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "موقع مخصص…",
+  "Latitude": "خط العرض",
+  "Longitude": "خط الطول",
   "Compass cardinals": "ش|ق|ج|غ",
   "Day texture": "نسيج النهار",
   "Night texture": "نسيج الليل",

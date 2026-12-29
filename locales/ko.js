@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "사용자 지정…",
+  "Latitude": "위도",
+  "Longitude": "경도",
   "Compass cardinals": "북|동|남|서",
   "Day texture": "낮 텍스처",
   "Night texture": "밤 텍스처",

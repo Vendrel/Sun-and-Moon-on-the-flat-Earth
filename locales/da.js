@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Brugerdefineret…",
+  "Latitude": "Breddegrad",
+  "Longitude": "Længdegrad",
   "Compass cardinals": "N|Ø|S|V",
   "Day texture": "Dagtekstur",
   "Night texture": "Nattekstur",

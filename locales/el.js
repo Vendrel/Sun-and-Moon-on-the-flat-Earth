@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Προσαρμοσμένη…",
+  "Latitude": "Γεωγραφικό πλάτος",
+  "Longitude": "Γεωγραφικό μήκος",
   "Compass cardinals": "Β|Α|Ν|Δ",
   "Day texture": "Υφή ημέρας",
   "Night texture": "Υφή νύχτας",

@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "Tùy chỉnh…",
+  "Latitude": "Vĩ độ",
+  "Longitude": "Kinh độ",
   "Compass cardinals": "B|Đ|N|T",
   "Day texture": "Kết cấu ban ngày",
   "Night texture": "Kết cấu ban đêm",

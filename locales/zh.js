@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Custom…": "自定义…",
+  "Latitude": "纬度",
+  "Longitude": "经度",
   "Compass cardinals": "北|东|南|西",
   "Day texture": "白天纹理",
   "Night texture": "夜间纹理",
