@@ -38,15 +38,15 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.
 
-[F] Permalink → [M] src/permalink.mjs, [M] src/app.js → URL-hash: nézetmód, kamera, idő vagy élő mód, helyszín, egyéni koordináták, nyelv és kapcsolók; a hover kimarad.
-! Az automatikus frissítés 300 ms késleltetésű, kamera- és időcsúszka-húzás alatt vár az elengedésre.
+[F] Permalink → [M] src/permalink.mjs, [M] src/app.js → URL-hash: nézetmód, kamera, idő vagy élő mód, helyszín, egyéni koordináták, nyelv és kapcsolók; a hover kimarad. A kamera célpontja és gömbnézetben a visszaállítandó korongnézeti kameraállapot is szerepel benne.
+! Az automatikus frissítés 300 ms késleltetésű, kamera- és időcsúszka-húzás alatt vár az elengedésre. Csak helyben, a #diagnostics hash-sel indítva a hash diagDistance, diagFit és diagCenteredFit mezői a kameratávolságot, a gömb befoglalásához szükséges távolságot és az eredményt közlik; a #diagnostics DOM JSON részletes kameraállapotot is tartalmaz.
 
 [F] Nyelvválasztás → [M] src/i18n.mjs → [D] locales/*.js → felületi és dinamikus szövegek.
 ! Az automatikus mód a böngésző preferenciáit követi; ismeretlen nyelv és hiányzó fordítás esetén az angol a tartalék.
 
 ## Megosztott csomópontok
 
-[M] src/camera-constraints.mjs: a morfálási értékhez tartozó kameraszöghatár és távoli vágósík.
+[M] src/camera-constraints.mjs: a morfálási értékhez tartozó kameraszöghatár és távoli vágósík, valamint a korongon belül tartott kameracélpont. Korongnézetben jobb gombos húzás mozgatja a célpontot; a dupla kattintás a korong kijelölt pontjára, az egy másodpercen és egy pixelen belüli tripla kattintás a középpontba animálja, és az alapértelmezett kameranézetet is visszaállítja; a gömbre váltás középre animálja, visszaváltáskor az előző korongnézeti kameraállapot tér vissza. Gömbnézetbe lépéskor a vertikális és horizontális látószög alapján a teljes gömb biztonsági ráhagyással befér.
 [M] src/earth-light.mjs: a helyi Nap-vektor Föld-középpontú iránnyá alakítása.
 [M] src/projection.mjs: gömbi északi pólusú vetület és lokális iránykeret.
 [M] src/sphere-placement.mjs és src/moon-orientation.mjs: gömbpozíció és Hold-tájolás.
