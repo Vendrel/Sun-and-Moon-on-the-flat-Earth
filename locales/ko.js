@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "링크 복사",
+  "Link copied": "링크가 복사됨",
+  "Could not copy link": "링크를 복사하지 못함",
   "Custom…": "사용자 지정…",
   "Latitude": "위도",
   "Longitude": "경도",

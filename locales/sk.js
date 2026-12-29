@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Kopírovať odkaz",
+  "Link copied": "Odkaz skopírovaný",
+  "Could not copy link": "Odkaz sa nepodarilo skopírovať",
   "Custom…": "Vlastná…",
   "Latitude": "Zemepisná šírka",
   "Longitude": "Zemepisná dĺžka",

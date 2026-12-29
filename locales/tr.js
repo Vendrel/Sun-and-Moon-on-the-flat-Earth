@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Bağlantıyı kopyala",
+  "Link copied": "Bağlantı kopyalandı",
+  "Could not copy link": "Bağlantı kopyalanamadı",
   "Custom…": "Özel…",
   "Latitude": "Enlem",
   "Longitude": "Boylam",

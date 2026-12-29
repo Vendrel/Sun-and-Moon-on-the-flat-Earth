@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "リンクをコピー",
+  "Link copied": "リンクをコピーしました",
+  "Could not copy link": "リンクをコピーできませんでした",
   "Custom…": "カスタム…",
   "Latitude": "緯度",
   "Longitude": "経度",

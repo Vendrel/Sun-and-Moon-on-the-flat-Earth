@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Kopiraj poveznicu",
+  "Link copied": "Poveznica kopirana",
+  "Could not copy link": "Kopiranje poveznice nije uspjelo",
   "Custom…": "Prilagođeno…",
   "Latitude": "Zemljopisna širina",
   "Longitude": "Zemljopisna dužina",

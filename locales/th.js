@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "คัดลอกลิงก์",
+  "Link copied": "คัดลอกลิงก์แล้ว",
+  "Could not copy link": "คัดลอกลิงก์ไม่สำเร็จ",
   "Custom…": "กำหนดเอง…",
   "Latitude": "ละติจูด",
   "Longitude": "ลองจิจูด",

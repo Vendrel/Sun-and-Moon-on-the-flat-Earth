@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Kopier lenke",
+  "Link copied": "Lenke kopiert",
+  "Could not copy link": "Kunne ikke kopiere lenken",
   "Custom…": "Egendefinert…",
   "Latitude": "Breddegrad",
   "Longitude": "Lengdegrad",

@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "نسخ الرابط",
+  "Link copied": "تم نسخ الرابط",
+  "Could not copy link": "تعذر نسخ الرابط",
   "Custom…": "موقع مخصص…",
   "Latitude": "خط العرض",
   "Longitude": "خط الطول",

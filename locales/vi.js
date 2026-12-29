@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Sao chép liên kết",
+  "Link copied": "Đã sao chép liên kết",
+  "Could not copy link": "Không thể sao chép liên kết",
   "Custom…": "Tùy chỉnh…",
   "Latitude": "Vĩ độ",
   "Longitude": "Kinh độ",

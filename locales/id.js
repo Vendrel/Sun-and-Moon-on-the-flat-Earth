@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Salin tautan",
+  "Link copied": "Tautan disalin",
+  "Could not copy link": "Gagal menyalin tautan",
   "Custom…": "Kustom…",
   "Latitude": "Lintang",
   "Longitude": "Bujur",

@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "لنک کاپی کریں",
+  "Link copied": "لنک کاپی ہو گیا",
+  "Could not copy link": "لنک کاپی نہیں ہو سکا",
   "Custom…": "اپنی جگہ…",
   "Latitude": "عرض البلد",
   "Longitude": "طول البلد",

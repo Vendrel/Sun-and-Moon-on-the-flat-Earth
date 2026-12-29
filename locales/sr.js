@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Копирај везу",
+  "Link copied": "Веза је копирана",
+  "Could not copy link": "Копирање везе није успело",
   "Custom…": "Прилагођено…",
   "Latitude": "Географска ширина",
   "Longitude": "Географска дужина",

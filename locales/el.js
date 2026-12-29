@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Αντιγραφή συνδέσμου",
+  "Link copied": "Ο σύνδεσμος αντιγράφηκε",
+  "Could not copy link": "Αποτυχία αντιγραφής συνδέσμου",
   "Custom…": "Προσαρμοσμένη…",
   "Latitude": "Γεωγραφικό πλάτος",
   "Longitude": "Γεωγραφικό μήκος",

@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Kopioi linkki",
+  "Link copied": "Linkki kopioitu",
+  "Could not copy link": "Linkin kopiointi epäonnistui",
   "Custom…": "Oma sijainti…",
   "Latitude": "Leveysaste",
   "Longitude": "Pituusaste",

@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "העתקת קישור",
+  "Link copied": "הקישור הועתק",
+  "Could not copy link": "לא ניתן להעתיק את הקישור",
   "Custom…": "מיקום מותאם…",
   "Latitude": "קו רוחב",
   "Longitude": "קו אורך",

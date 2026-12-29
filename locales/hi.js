@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "लिंक कॉपी करें",
+  "Link copied": "लिंक कॉपी हुआ",
+  "Could not copy link": "लिंक कॉपी नहीं हुआ",
   "Custom…": "कस्टम…",
   "Latitude": "अक्षांश",
   "Longitude": "देशांतर",

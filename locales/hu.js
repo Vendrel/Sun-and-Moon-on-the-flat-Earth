@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "Hivatkozás másolása",
+  "Link copied": "Hivatkozás másolva",
+  "Could not copy link": "A hivatkozás másolása nem sikerült",
   "Custom…": "Egyéni…",
   "Latitude": "Földrajzi szélesség",
   "Longitude": "Földrajzi hosszúság",

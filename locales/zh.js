@@ -1,4 +1,7 @@
 export const dictionary = {
+  "Copy link": "复制链接",
+  "Link copied": "链接已复制",
+  "Could not copy link": "无法复制链接",
   "Custom…": "自定义…",
   "Latitude": "纬度",
   "Longitude": "经度",
