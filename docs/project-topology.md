@@ -5,7 +5,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ## Funkciók
 
 [F] Korong–gömb átmenet → [M] src/morph.mjs, [M] src/app.js shader és állapot → időzített 3 másodperces átmenet, megfigyelői irányok és vázlatos égitestjelölők.
-! Az átmenet sugárirányban körívekké hajlítja a korongot; a shader, a várospozíciók és a felülethez illeszkedő lokális iránykeret ugyanazt a hajlásszöget használja.
+! Az átmenet sugárirányban körívekké hajlítja a korongot; a shader, a várospozíciók és a felülethez illeszkedő lokális iránykeret ugyanazt a hajlásszöget használja. A kamera forgatása és nagyítása az animáció alatt is működik; a felhasználói elmozdulások megmaradnak az automatikus mozgás mellett.
 ! Az AU távolságok fizikailag számítottak, a földközeli jelölők távolsága szemléltető. A kamerahatárok az átmenettel együtt változnak; korongnál nincs kamera a sík alatt, gömbnél mindkét pólus megközelíthető.
 
 [F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture-{1k,2k,4k,8k}.jpg, [D] sun-texture.jpg.
@@ -14,7 +14,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 [F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
 ! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Nap képi textúrája közös csillagászati koordinátarendszerben fordul, a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.
 
-[F] Holdtextúra LOD és égitestek látómezője → [M] src/body-visibility.mjs, [M] src/app.js → a Holdak egyenként, kameratávolság és GPU-limit alapján 1k/2k/4k/8k textúrát kapnak; a nagyobb képek igény szerint töltődnek, a gömbnézet és a Hold-kisnézet 1k-t használ. A Nap- és Hold-gömbök méretükkel együtt vizsgált, szögtartalékkal bővített kamera-frustumon kívül nem renderelődnek.
+[F] Holdtextúra LOD és égitestek látómezője → [M] src/body-visibility.mjs, [M] src/app.js → a Holdak egyenként, kameratávolság és GPU-limit alapján 1k/2k/4k/8k textúrát kapnak; a nagyobb képek igény szerint töltődnek, a korong–gömb átmenet, a gömbnézet és a Hold-kisnézet 1k-t használ; az átmenet közben nem indul új nagyfelbontású Hold-textúra letöltése. A Nap- és Hold-gömbök méretükkel együtt vizsgált, szögtartalékkal bővített kamera-frustumon kívül nem renderelődnek.
 
 [F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, 1k/2k/4k/8k hold- és naptextúra külön állapota és lokalizált hibajelzése; a később indított LOD-betöltéseket is jelzi.
 
@@ -25,7 +25,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az időgesztus a két érintés kezdeti középpontjától a képernyő 10% és 90% széleihez rendeli a ±24 órát; az elengedés középre állítja a csúszkát.
 
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
-! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja. Induláskor a rendszer másodpercenként a valós időt követi; kézi időválasztás megállítja, a Most gomb újraindítja.
+! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja. Az A/D billentyűk időalapú felfutással és lecsengéssel működtetik, az elengedés utáni tehetetlenség végén rögzítve az időt. Induláskor a rendszer másodpercenként a valós időt követi; kézi időválasztás megállítja, a Most gomb újraindítja.
 
 [F] Shift alatti helyi Hold-nézet → [M] src/app.js külön WebGL-nézet és helyi holdi koordináták → hoverelt vagy ad hoc megfigyelő a korongon és a gömbön; az égitestgömbök hoverje elrejti a kisnézetet. A Shift elengedése és az ablak fókuszvesztése elrejti a nézetet.
 
@@ -50,6 +50,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 ## Megosztott csomópontok
 
+[M] src/time-key-motion.mjs: a billentyűs idővezérlés független, képkockasebességtől független sebességintegrátora.
 [M] src/camera-constraints.mjs: a morfálási értékhez tartozó kameraszöghatár és távoli vágósík, valamint a korongon belül tartott kameracélpont. Korongnézetben jobb gombos húzás mozgatja a célpontot; a dupla kattintás a korong kijelölt pontjára, az egy másodpercen és egy pixelen belüli tripla kattintás a középpontba animálja, és az alapértelmezett kameranézetet is visszaállítja; a gömbre váltás középre animálja, visszaváltáskor az előző korongnézeti kameraállapot tér vissza. Gömbnézetbe lépéskor a vertikális és horizontális látószög alapján a teljes gömb biztonsági ráhagyással befér.
 [M] src/earth-light.mjs: a helyi Nap-vektor Föld-középpontú iránnyá alakítása.
 [M] src/projection.mjs: gömbi északi pólusú vetület és lokális iránykeret.

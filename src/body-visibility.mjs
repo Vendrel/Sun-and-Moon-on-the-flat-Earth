@@ -19,9 +19,9 @@ export function sphereInCameraFrustum(center,radius,{fov,aspect,near,far,margin=
 }
 
 // Limits are distances from the camera to the centre, in scene units.
-export function moonLodLevel(distance,morph,levels,maxTextureSize=Infinity){
+export function moonLodLevel(distance,morph,levels,maxTextureSize=Infinity,transitioning=false){
  if(!Number.isFinite(distance)||distance<0||!Number.isFinite(morph)||morph<0||morph>1||!(maxTextureSize>0))throw new RangeError('Invalid Moon LOD input');
- if(morph===1)return 1;
+ if(transitioning||morph>0)return 1;
  for(const {level,maxDistance} of levels)if(level*1000<=maxTextureSize&&distance<=maxDistance)return level;
  return 1;
 }

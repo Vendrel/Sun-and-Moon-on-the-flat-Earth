@@ -28,3 +28,12 @@ export function nextDiskClick(previous,x,y,time){
  if(!previous||time<previous.time||time-previous.time>1000||Math.hypot(x-previous.x,y-previous.y)>1)return {x,y,time,count:1};
  return {...previous,count:previous.count+1};
 }
+
+// Apply only the incremental automatic motion, preserving user orbit/zoom input
+// that may have occurred since the previous animation frame.
+export function transitionOrbitStep(current,from,to,previousEase,nextEase){
+ if(![current.radius,current.phi,current.theta,from.radius,from.phi,from.theta,to.radius,to.phi,to.theta,previousEase,nextEase].every(Number.isFinite)||current.radius<=0||from.radius<=0||to.radius<=0||previousEase<0||nextEase<previousEase||nextEase>1)throw new RangeError('Invalid camera transition');
+ const delta=nextEase-previousEase,oldRadius=from.radius+(to.radius-from.radius)*previousEase,newRadius=from.radius+(to.radius-from.radius)*nextEase;
+ const turn=Math.atan2(Math.sin(to.theta-from.theta),Math.cos(to.theta-from.theta));
+ return {radius:current.radius*newRadius/oldRadius,phi:current.phi+(to.phi-from.phi)*delta,theta:current.theta+turn*delta};
+}

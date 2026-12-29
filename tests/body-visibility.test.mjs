@@ -22,6 +22,9 @@ test('Moon LOD follows camera distance, GPU limit and globe view',()=>{
  const levels=[{level:8,maxDistance:.18},{level:4,maxDistance:.35},{level:2,maxDistance:.7}];
  for(const [distance,level] of [[.1,8],[.18,8],[.19,4],[.35,4],[.36,2],[.7,2],[.71,1]])assert.equal(moonLodLevel(distance,0,levels,8192),level);
  assert.equal(moonLodLevel(.1,1,levels,8192),1);
+ for(const morph of [0,.0001,.5,.9999,1])assert.equal(moonLodLevel(.1,morph,levels,8192,true),1);
+ assert.equal(moonLodLevel(.1,.0001,levels,8192),1);
+ assert.equal(moonLodLevel(.1,0,levels,8192,false),8);
  assert.equal(moonLodLevel(.1,0,levels,4096),4);
  assert.equal(moonLodLevel(.1,0,levels,2048),2);
  assert.equal(moonLodLevel(.1,0,levels,1024),1);

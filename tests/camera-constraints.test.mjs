@@ -28,3 +28,14 @@ test('disk click sequences require three clicks within one second and one pixel'
  assert.equal(nextDiskClick(second,21,31,600).count,1);
  assert.equal(nextDiskClick(second,20,30,99).count,1);
 });
+test('transition preserves orbit and zoom input while automatic motion continues',async()=>{
+ const {transitionOrbitStep}=await import('../src/camera-constraints.mjs');
+ const from={radius:4,phi:.7,theta:.2},to={radius:8,phi:1.1,theta:1.0};
+ const halfway=transitionOrbitStep(from,from,to,0,.5);
+ assert.ok(Math.abs(halfway.radius-6)<1e-12);assert.ok(Math.abs(halfway.phi-.9)<1e-12);assert.ok(Math.abs(halfway.theta-.6)<1e-12);
+ const moved={radius:halfway.radius*.8,phi:halfway.phi+.15,theta:halfway.theta-.3};
+ const end=transitionOrbitStep(moved,from,to,.5,1);
+ assert.ok(Math.abs(end.radius-6.4)<1e-12);assert.ok(Math.abs(end.phi-1.25)<1e-12);assert.ok(Math.abs(end.theta-.7)<1e-12);
+ const wrapped=transitionOrbitStep({radius:4,phi:1,theta:3.1},{radius:4,phi:1,theta:3.1},{radius:4,phi:1,theta:-3.1},0,1);assert.ok(wrapped.theta>3.1&&wrapped.theta<3.2);
+ assert.throws(()=>transitionOrbitStep(from,from,to,.8,.2));
+});
