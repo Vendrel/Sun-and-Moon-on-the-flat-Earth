@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "태양 텍스처",
+  "Select region": "영역 선택",
   "Copy link": "링크 복사",
   "Link copied": "링크가 복사됨",
   "Could not copy link": "링크를 복사하지 못함",

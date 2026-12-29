@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "מרקם השמש",
+  "Select region": "בחירת אזור",
   "Copy link": "העתקת קישור",
   "Link copied": "הקישור הועתק",
   "Could not copy link": "לא ניתן להעתיק את הקישור",

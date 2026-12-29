@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Auringon tekstuuri",
+  "Select region": "Valitse alue",
   "Copy link": "Kopioi linkki",
   "Link copied": "Linkki kopioitu",
   "Could not copy link": "Linkin kopiointi epäonnistui",

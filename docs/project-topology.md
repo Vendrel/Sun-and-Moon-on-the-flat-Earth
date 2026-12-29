@@ -8,13 +8,13 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az átmenet sugárirányban körívekké hajlítja a korongot; a shader, a várospozíciók és a felülethez illeszkedő lokális iránykeret ugyanazt a hajlásszöget használja.
 ! Az AU távolságok fizikailag számítottak, a földközeli jelölők távolsága szemléltető. A kamerahatárok az átmenettel együtt változnak; korongnál nincs kamera a sík alatt, gömbnél mindkét pólus megközelíthető.
 
-[F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg.
+[F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg, [D] sun-texture.jpg.
 ! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság. A nyilak teljes geometriájának mérete a megfigyelőhöz mért kameratengelyes mélységgel arányos, ezért zoomoláskor közel állandó a képernyőméretük; a gömbök pozíciója és mérete külön számolódik.
 
 [F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
-! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.
+! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Nap képi textúrája közös csillagászati koordinátarendszerben fordul, a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.
 
-[F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai és holdtextúra külön állapota és lokalizált hibajelzése.
+[F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, hold- és naptextúra külön állapota és lokalizált hibajelzése.
 
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.
@@ -38,7 +38,9 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.
 
-[F] Permalink → [M] src/permalink.mjs, [M] src/app.js → URL-hash: nézetmód, kamera, idő vagy élő mód, helyszín, egyéni koordináták, nyelv és kapcsolók; a hover kimarad. A kamera célpontja és gömbnézetben a visszaállítandó korongnézeti kameraállapot is szerepel benne.
+[F] Körkijelölés → [M] src/selection.mjs, [M] src/app.js → korongbeli középpont és sugár szerinti nyíl- és égitestszűrés; a kijelölt régió gömbnézetben és permalinkben megmarad; az ad hoc hover a régión kívül is működik. Shift + bal húzás, illetve az oldalsáv kapcsolója indítja, Escape és a kapcsoló alaphelyzetbe állítja. A körvonal csak rajzolás közben jelenik meg; a Shift-Hold-kisnézet korongbeli kijelöléskor inaktív.
+
+[F] Permalink → [M] src/permalink.mjs, [M] src/app.js → URL-hash: nézetmód, kamera, idő vagy élő mód, helyszín, egyéni koordináták, körkijelölés, nyelv és kapcsolók; a hover kimarad. A kamera célpontja és gömbnézetben a visszaállítandó korongnézeti kameraállapot is szerepel benne.
 ! Az automatikus frissítés 300 ms késleltetésű, kamera- és időcsúszka-húzás alatt vár az elengedésre. Csak helyben, a #diagnostics hash-sel indítva a hash diagDistance, diagFit és diagCenteredFit mezői a kameratávolságot, a gömb befoglalásához szükséges távolságot és az eredményt közlik; a #diagnostics DOM JSON részletes kameraállapotot is tartalmaz.
 
 [F] Nyelvválasztás → [M] src/i18n.mjs → [D] locales/*.js → felületi és dinamikus szövegek.

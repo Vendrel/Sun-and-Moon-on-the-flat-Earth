@@ -19,3 +19,13 @@ test('lunar texture illumination remains fixed across observers and morph states
   assert.ok(local.distanceTo(reference)<1e-10,`${lat},${lon},${blend}`);
  }
 });
+test('solar texture axes remain coherent across observer projections',async()=>{
+ const {solarFrame,projectedLunarFrame}=await import('../src/moon-orientation.mjs');
+ const time=Date.parse('2024-06-21T12:00:00Z'),frame=solarFrame(time);
+ assert.ok(Math.abs(frame.x.length()-1)<1e-12&&Math.abs(frame.y.length()-1)<1e-12&&Math.abs(frame.z.length()-1)<1e-12);
+ assert.ok(frame.x.clone().cross(frame.y).distanceTo(frame.z)<1e-10);
+ for(const [lat,lon] of [[47.5,19],[-33.87,151.21],[0,-78.47]])for(const blend of [0,.5,1]){
+  const {quaternion,light}=projectedLunarFrame(frame,time,{lat,lon},blend);
+  assert.ok(light.clone().applyQuaternion(quaternion.clone().invert()).distanceTo(new Vector3(0,1,0))<1e-10);
+ }
+});

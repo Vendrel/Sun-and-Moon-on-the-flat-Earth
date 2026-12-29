@@ -11,16 +11,24 @@ export function moonFacingQuaternion(direction) {
   return new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(forward, new Vector3(), up));
 }
 
+// The Sun and Moon share the same inertial-frame orientation convention.
+function bodyAxes(body,date){
+  const axis=RotationAxis(body,date),rad=Math.PI/180;
+  const north=new Vector3(axis.north.x,axis.north.y,axis.north.z).normalize();
+  const ra=axis.ra*15*rad,node=new Vector3(-Math.sin(ra),Math.cos(ra),0);
+  const prime=node.applyAxisAngle(north,axis.spin*rad).normalize();
+  return {x:north.clone().cross(prime).normalize(),y:north,z:prime};
+}
+// Generated imagery has no calibrated solar longitude; these axes keep its
+// orientation coherent across the different local observer projections.
+export function solarFrame(utcMs){const axes=bodyAxes('Sun',new Date(utcMs));return {...axes,light:axes.y.clone()}}
+
 // IAU lunar body axes and Moon-to-Sun light in the common EQJ frame.
 export function lunarFrame(utcMs) {
-  const date=new Date(utcMs), axis=RotationAxis('Moon',date), rad=Math.PI/180;
-  const north=new Vector3(axis.north.x,axis.north.y,axis.north.z).normalize();
-  const ra=axis.ra*15*rad, node=new Vector3(-Math.sin(ra),Math.cos(ra),0);
-  const prime=node.applyAxisAngle(north,axis.spin*rad).normalize();
-  const east=north.clone().cross(prime).normalize();
+  const date=new Date(utcMs),frame=bodyAxes('Moon',date);
   const moon=GeoMoon(date),sun=GeoVector('Sun',date,false);
   const light=new Vector3(sun.x-moon.x,sun.y-moon.y,sun.z-moon.z).normalize();
-  return {x:east,y:north,z:prime,light};
+  return {...frame,light};
 }
 
 // Rotate the same physical frame into each observer's local projected frame.

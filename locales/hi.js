@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "सूर्य की बनावट",
+  "Select region": "क्षेत्र चुनें",
   "Copy link": "लिंक कॉपी करें",
   "Link copied": "लिंक कॉपी हुआ",
   "Could not copy link": "लिंक कॉपी नहीं हुआ",

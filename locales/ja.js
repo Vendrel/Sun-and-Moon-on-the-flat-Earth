@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "太陽のテクスチャ",
+  "Select region": "範囲を選択",
   "Copy link": "リンクをコピー",
   "Link copied": "リンクをコピーしました",
   "Could not copy link": "リンクをコピーできませんでした",

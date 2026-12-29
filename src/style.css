@@ -572,3 +572,13 @@ header {
 header{padding-right:150px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
 #copy-permalink[data-copy-status]{font-size:18px;font-weight:700}#copy-permalink[data-copy-status] svg{display:none}#copy-permalink[data-copy-status="success"]{color:#8ed8de}#copy-permalink[data-copy-status="success"]::after{content:"✓"}#copy-permalink[data-copy-status="error"]{color:#ffb5b5}#copy-permalink[data-copy-status="error"]::after{content:"!"}
+
+/* Keep the title nearly full-width while the controls occupy the upper corner. */
+header{padding-right:0}
+header .eyebrow{padding-right:150px}
+header h1{padding-right:52px}
+#selection-toggle{display:flex;align-items:center;justify-content:center;margin:7px 0 0 auto;width:44px;height:36px;padding:0}
+#selection-toggle svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#selection-toggle[aria-pressed="true"]{color:#eaffff;background:#28515c;border-color:#8ed8de}
+[dir="rtl"] header .eyebrow{padding-right:0;padding-left:150px}
+[dir="rtl"] header h1{padding-right:0;padding-left:52px}

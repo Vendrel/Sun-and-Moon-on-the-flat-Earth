@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Textura del Sol",
+  "Select region": "Seleccionar región",
   "Copy link": "Copiar enlace",
   "Link copied": "Enlace copiado",
   "Could not copy link": "No se pudo copiar el enlace",

@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Kết cấu Mặt Trời",
+  "Select region": "Chọn khu vực",
   "Copy link": "Sao chép liên kết",
   "Link copied": "Đã sao chép liên kết",
   "Could not copy link": "Không thể sao chép liên kết",

@@ -52,6 +52,11 @@ blends the texture at runtime. The Commons description says the imagery is
 based on NASA data and includes saturation adjustments and fictional infill.
 Credit the creator, link to the source and license, and indicate any changes.
 
+### `sun-texture.jpg` — Sun
+
+Generated with ChatGPT and supplied by a project contributor. The texture is
+illustrative; it is not an observational map of the solar surface.
+
 ### `moon-texture.jpg` — Moon
 
 “Moon texture”, NASA's Scientific Visualization Studio, via Wikimedia Commons:

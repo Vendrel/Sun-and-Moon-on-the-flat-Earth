@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Nap-textúra",
+  "Select region": "Terület kijelölése",
   "Copy link": "Hivatkozás másolása",
   "Link copied": "Hivatkozás másolva",
   "Could not copy link": "A hivatkozás másolása nem sikerült",

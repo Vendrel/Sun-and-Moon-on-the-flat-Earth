@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Güneş dokusu",
+  "Select region": "Bölge seç",
   "Copy link": "Bağlantıyı kopyala",
   "Link copied": "Bağlantı kopyalandı",
   "Could not copy link": "Bağlantı kopyalanamadı",

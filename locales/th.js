@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "พื้นผิวดวงอาทิตย์",
+  "Select region": "เลือกพื้นที่",
   "Copy link": "คัดลอกลิงก์",
   "Link copied": "คัดลอกลิงก์แล้ว",
   "Could not copy link": "คัดลอกลิงก์ไม่สำเร็จ",

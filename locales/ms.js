@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Tekstur Matahari",
+  "Select region": "Pilih kawasan",
   "Copy link": "Salin pautan",
   "Link copied": "Pautan disalin",
   "Could not copy link": "Gagal menyalin pautan",

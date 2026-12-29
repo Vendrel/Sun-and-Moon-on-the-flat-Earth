@@ -1,4 +1,6 @@
 export const dictionary = {
+  "Sun texture": "Υφή Ήλιου",
+  "Select region": "Επιλογή περιοχής",
   "Copy link": "Αντιγραφή συνδέσμου",
   "Link copied": "Ο σύνδεσμος αντιγράφηκε",
   "Could not copy link": "Αποτυχία αντιγραφής συνδέσμου",
