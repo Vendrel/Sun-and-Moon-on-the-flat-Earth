@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Podržaním A alebo D posunieš čas dozadu alebo dopredu.",
   "Not requested": "Zatiaľ nevyžiadané",
   "Sun texture": "Textúra Slnka",
   "Select region": "Vybrať oblasť",

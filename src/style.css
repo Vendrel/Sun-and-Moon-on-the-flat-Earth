@@ -526,7 +526,8 @@ header {
 .panel-drawer{position:fixed;top:0;left:0;z-index:4;width:min(390px,calc(100vw - 48px));height:100dvh;transform:translateX(-100%);transition:transform .32s cubic-bezier(.2,.7,.2,1)}
 .panel-drawer[data-open="true"]{transform:translateX(0)}
 .panel-drawer .panel{position:relative;width:100%;height:100%;margin:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border-radius:0 16px 16px 0}
-#panel-handle{position:absolute;top:calc(50% - 36px);right:-26px;width:26px;height:72px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #36515e;border-left:0;border-radius:0 12px 12px 0;background:#101e28ed;box-shadow:4px 4px 14px #0006;touch-action:manipulation}
+#panel-handle{--panel-handle-height:72px;position:absolute;top:calc(50% - var(--panel-handle-height) / 2);right:-26px;width:26px;height:var(--panel-handle-height);transition:height .25s ease,top .25s ease;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #36515e;border-left:0;border-radius:0 12px 12px 0;background:#101e28ed;box-shadow:4px 4px 14px #0006;touch-action:manipulation}
+.panel-drawer.handle-near[data-open="false"] #panel-handle{--panel-handle-height:30vh}
 #panel-handle span{display:block;width:4px;height:34px;border-radius:999px;background:#a9c5d0}
 #panel-handle:focus-visible{outline:2px solid #96e5ec;outline-offset:3px}
 .panel-pin{display:flex;position:relative;margin:7px 0 0 auto;width:44px;height:36px;cursor:pointer;letter-spacing:normal}
@@ -538,7 +539,7 @@ header {
 .panel-pin input:focus-visible + .panel-pin-icon{outline:2px solid #96e5ec;outline-offset:3px}
 .panel-pin:hover .panel-pin-icon{border-color:#82cbd1}
 
-@media (prefers-reduced-motion:reduce){.panel-drawer,.panel-pin-icon,.panel-pin-icon svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.panel-drawer,#panel-handle,.panel-pin-icon,.panel-pin-icon svg{transition:none}}
 
 @media (pointer:coarse){
  #panel-handle{touch-action:none}

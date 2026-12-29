@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Zamanı geri veya ileri almak için A ya da D tuşunu basılı tut.",
   "Not requested": "Henüz istenmedi",
   "Sun texture": "Güneş dokusu",
   "Select region": "Bölge seç",

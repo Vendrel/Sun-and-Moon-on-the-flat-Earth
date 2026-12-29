@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "समय पीछे या आगे ले जाने के लिए A या D दबाए रखो।",
   "Not requested": "अभी अनुरोध नहीं किया गया",
   "Sun texture": "सूर्य की बनावट",
   "Select region": "क्षेत्र चुनें",

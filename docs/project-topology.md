@@ -38,7 +38,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Helyszín kiválasztása és hover → mindkét látható, azonos városhoz tartozó égitestgömb fehér körvonala → [M] src/app.js → [D] data/cities.json → megjelenített koordináták és égitestirányok.
 
-[F] Vezérlőpanel → [M] index.html, [M] src/style.css → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel.
+[F] Vezérlőpanel → [M] index.html, [M] src/style.css, [M] src/app.js → fiók CSS-átmenettel, egér-hoverrel, érintéses és billentyűs fogantyúval, alapból bekapcsolt kitűzéssel. A becsukott panel fogantyúja az egér bal oldali 20%-os zónájában 72 px-ről 30vh-ra nő, középen maradva; nyitott panelnél 72 px marad. A nem rögzített panel hoverre nyílik; a bal oldali egérkilépés nem zárja be, a jobb oldali kilépés zárhatja. Az A/D idővezérlés súgója lokalizált.
 
 [F] Körkijelölés → [M] src/selection.mjs, [M] src/app.js → korongbeli középpont és sugár szerinti nyíl- és égitestszűrés; a kijelölt régió gömbnézetben és permalinkben megmarad; az ad hoc hover a régión kívül is működik. Shift + bal húzás, illetve az oldalsáv kapcsolója indítja, Escape és a kapcsoló alaphelyzetbe állítja. A körvonal csak rajzolás közben jelenik meg; a Shift-Hold-kisnézet korongbeli kijelöléskor inaktív.
 

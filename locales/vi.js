@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Giữ A hoặc D để lùi hoặc tiến thời gian.",
   "Not requested": "Chưa được yêu cầu",
   "Sun texture": "Kết cấu Mặt Trời",
   "Select region": "Chọn khu vực",

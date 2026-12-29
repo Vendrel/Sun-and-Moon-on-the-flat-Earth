@@ -11,7 +11,7 @@ import {cameraConstraints,clampDiskTarget,globeFitDistance,globeEntryDistance,ne
 import {direction as calculateDirection} from './astronomy/direction.mjs';
 import {boundedSphereDistance} from './sphere-placement.mjs';
 import {trajectory} from './trajectories.mjs';
-import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition} from './touch-gestures.mjs';
+import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition,shouldCloseDrawerOnMouseLeave} from './touch-gestures.mjs?v=2';
 import {lunarFrame,solarFrame,projectedLunarFrame} from './moon-orientation.mjs?v=2';
 import {selectionContains} from './selection.mjs';
 import {advanceTimeMotion} from './time-key-motion.mjs';
@@ -34,7 +34,7 @@ const CUSTOM_ID='custom';
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let liveTime=true, instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
-let queuePermalink=()=>{}, setDrawerOpen=()=>{}, permalinkTouching=false, tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
+let queuePermalink=()=>{}, setDrawerOpen=()=>{}, resetDrawerHover=()=>{}, permalinkTouching=false, tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let keyMotion=null;
 let savedFlatView=null, cameraTransition=null, targetTransition=null, selection=null, selectionArmed=false, selectionDrag=null, selectionPreview=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, sunTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
@@ -172,7 +172,7 @@ function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.as
 function translateUI(){
  const text=(sel,key)=>{const el=document.querySelector(sel);if(el)el.textContent=t(key)};
  text('#texture-day .texture-name','Day texture');text('#texture-night .texture-name','Night texture');for(const level of [1,2,4,8])text(`#texture-moon-${level}k .texture-name`,'Moon texture');for(const level of [1,2,4,8])$(`texture-moon-${level}k`).querySelector('.texture-name').textContent+=` · ${level}k`;text('#texture-sun .texture-name','Sun texture');for(const row of document.querySelectorAll('.texture-row'))row.querySelector('.texture-status-text').textContent=t(row.dataset.state==='done'?'Loaded':row.dataset.state==='error'?'Loading failed':row.dataset.state==='idle'?'Not requested':'Loading');
- text('.moon-view-hint','Hold Shift to view the Moon from the hovered location.');text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
+ text('.moon-view-hint','Hold Shift to view the Moon from the hovered location.');text('.time-control-hint','Hold A or D to move time backward or forward.');text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
  text('.intro','One moment, many horizons. Explore where the Sun and Moon appear from places around the world.');
  document.querySelector('label[for=datetime]').firstChild.textContent=t('DATE AND TIME')+' ';text('#now','Now');text('label[for=offset]','TIME SHIFT');text('.time-label output','hours');$('offset-label').textContent=`${(Number(slider.value)/3600).toFixed(2)} ${t('hours')}`;
  if($('custom-option'))$('custom-option').textContent=t('Custom…');text('#custom-lat-label','Latitude');text('#custom-lon-label','Longitude');text('.hint','Release the slider to keep the selected time and return the handle to the center.');text('label[for=city]','LOCATION');$('city-count').textContent=`${cities.length} ${t('places')}`;
@@ -185,15 +185,18 @@ async function setupLanguage(){const select=$('language'),button=$('language-tog
 
 function setupPanelDrawer(){
  const drawer=document.querySelector('.panel-drawer'),panel=$('control-panel'),pin=$('panel-pin'),handle=$('panel-handle');
- let blockedHover=false;
+ window.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse')drawer.classList.toggle('handle-near',ev.clientX<window.innerWidth*.2)},{capture:true});
+ window.addEventListener('pointerout',ev=>{if(ev.pointerType==='mouse'&&!ev.relatedTarget)drawer.classList.remove('handle-near')});
+ let blockedHover=false,keepOpenAfterLeftExit=false;resetDrawerHover=()=>{blockedHover=false;keepOpenAfterLeftExit=false};
  const setOpen=open=>{drawer.dataset.open=String(open);handle.setAttribute('aria-expanded',String(open));panel.inert=!open};setDrawerOpen=setOpen;
  let drag=null,suppressClick=false;handle.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='touch')return;suppressClick=false;drag={id:ev.pointerId,start:ev.clientX,open:drawer.dataset.open==='true',width:drawer.getBoundingClientRect().width,moved:false};handle.setPointerCapture(ev.pointerId)});handle.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.id)return;const delta=ev.clientX-drag.start;if(Math.abs(delta)>5)drag.moved=true;if(!drag.moved)return;drawer.classList.add('is-dragging');const fraction=Math.max(0,Math.min(1,(drag.open?1:0)+delta/drag.width));drawer.style.transform=`translateX(${(fraction-1)*100}%)`});const finishDrag=ev=>{if(!drag||ev.pointerId!==drag.id)return;const state=drag,open=ev.type==='pointercancel'?state.open:drawerOpenAfterDrag(state.open,ev.clientX-state.start,state.width);drag=null;if(!state.moved)return;suppressClick=true;drawer.classList.remove('is-dragging');drawer.style.transform='';if(!open)pin.checked=false;blockedHover=true;setOpen(open)};handle.addEventListener('pointerup',finishDrag);handle.addEventListener('pointercancel',finishDrag);
- pin.addEventListener('change',()=>{if(pin.checked){blockedHover=false;setOpen(true)}else{blockedHover=true;setOpen(false);handle.focus({preventScroll:true})}});
+ pin.addEventListener('change',()=>{if(pin.checked){blockedHover=false;keepOpenAfterLeftExit=false;setOpen(true)}else{blockedHover=true;keepOpenAfterLeftExit=false;setOpen(false);handle.focus({preventScroll:true})}});
  handle.addEventListener('click',()=>{if(suppressClick){suppressClick=false;return}const open=drawer.dataset.open!=='true';if(!open){pin.checked=false;blockedHover=true}else blockedHover=false;setOpen(open)});
- drawer.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'&&!blockedHover)setOpen(true)});
- drawer.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){blockedHover=false;if(!pin.checked&&(!drawer.contains(document.activeElement)||document.activeElement===handle))setOpen(false)}});
+ drawer.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'){keepOpenAfterLeftExit=false;if(!blockedHover)setOpen(true)}});
+ drawer.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){blockedHover=false;keepOpenAfterLeftExit=!shouldCloseDrawerOnMouseLeave(ev.clientX,drawer.offsetWidth);if(!keepOpenAfterLeftExit&&!pin.checked&&(!drawer.contains(document.activeElement)||document.activeElement===handle))setOpen(false)}});
+ window.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'&&keepOpenAfterLeftExit&&shouldCloseDrawerOnMouseLeave(ev.clientX,drawer.offsetWidth)&&!drawer.matches(':hover')){keepOpenAfterLeftExit=false;if(!pin.checked&&(!drawer.contains(document.activeElement)||document.activeElement===handle))setOpen(false)}});
  drawer.addEventListener('focusin',ev=>{if(ev.target!==handle)setOpen(true)});
- drawer.addEventListener('focusout',()=>{queueMicrotask(()=>{if(!pin.checked&&!drawer.matches(':hover')&&!drawer.contains(document.activeElement))setOpen(false)})});
+ drawer.addEventListener('focusout',()=>{queueMicrotask(()=>{if(!pin.checked&&!keepOpenAfterLeftExit&&!drawer.matches(':hover')&&!drawer.contains(document.activeElement))setOpen(false)})});
 }
 
 async function start(){
@@ -347,7 +350,7 @@ async function start(){
    earthMaterial.uniforms.showTerminator.value=state.terminator;$('terminator-toggle').setAttribute('aria-pressed',String(state.terminator));
    controls.maxPolarAngle=cameraConstraints(morph).maxPolarAngle;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);controls.target.fromArray(state.target??[0,0,0]);camera.position.fromArray(state.camera);savedFlatView=state.flatCamera?{position:new THREE.Vector3().fromArray(state.flatCamera),target:new THREE.Vector3().fromArray(state.flatTarget)}:null;cameraTransition=null;targetTransition=null;controls.enabled=true;controls.update();
    setLiveTime(state.live);instant=state.live?clamp(Math.floor(Date.now()/1000)*1000):state.time;
-   const pin=$('panel-pin');if(pin.checked!==state.pin){pin.checked=state.pin;pin.dispatchEvent(new Event('change'))}setDrawerOpen(state.panel);setMoonOffset(state.moonOffset);schedule();return true;
+   const pin=$('panel-pin');pin.checked=state.pin;resetDrawerHover();setDrawerOpen(state.panel);setMoonOffset(state.moonOffset);schedule();return true;
   }finally{restoringPermalink=false}
  }
  await restorePermalink(decodePermalink(location.hash));

@@ -22,3 +22,10 @@ export function tooltipHorizontalPosition(x,tooltipWidth,viewportWidth,activeSid
  const desired=activeSide==='right'?x-tooltipWidth-gap:x+gap;
  return Math.max(margin,Math.min(desired,viewportWidth-tooltipWidth-margin));
 }
+
+// A horizontal exit on the panel side or through the browser edge is not
+// permission to close a hover-open drawer.
+export function shouldCloseDrawerOnMouseLeave(clientX,panelWidth){
+ if(!Number.isFinite(clientX)||!Number.isFinite(panelWidth)||panelWidth<=0)throw new RangeError('Invalid drawer coordinates');
+ return clientX>panelWidth;
+}

@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Ține apăsată tasta A sau D pentru a deplasa timpul înapoi sau înainte.",
   "Not requested": "Nu a fost solicitat încă",
   "Sun texture": "Textura Soarelui",
   "Select region": "Selectează zona",

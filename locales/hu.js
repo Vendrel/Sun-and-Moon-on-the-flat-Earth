@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Tartsd lenyomva az A vagy a D billentyűt az idő vissza- vagy előreléptetéséhez.",
   "Not requested": "Még nem szükséges",
   "Sun texture": "Nap-textúra",
   "Select region": "Terület kijelölése",

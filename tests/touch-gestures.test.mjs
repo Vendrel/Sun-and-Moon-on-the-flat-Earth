@@ -21,3 +21,9 @@ test('tooltip stays on the selected hand side within viewport bounds',()=>{
  assert.equal(tooltipHorizontalPosition(50,200,1000,'right'),4);
  assert.equal(tooltipHorizontalPosition(950,200,1000,'left'),796);
 });
+test('only a right-side mouse exit closes a hover-open drawer',async()=>{
+ const {shouldCloseDrawerOnMouseLeave}=await import('../src/touch-gestures.mjs');
+ assert.equal(shouldCloseDrawerOnMouseLeave(-1,390),false);assert.equal(shouldCloseDrawerOnMouseLeave(0,390),false);
+ assert.equal(shouldCloseDrawerOnMouseLeave(389,390),false);assert.equal(shouldCloseDrawerOnMouseLeave(390,390),false);
+ assert.equal(shouldCloseDrawerOnMouseLeave(391,390),true);assert.throws(()=>shouldCloseDrawerOnMouseLeave(5,0));
+});

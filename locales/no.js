@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold A or D to move time backward or forward.": "Hold A eller D inne for å flytte tiden bakover eller fremover.",
   "Not requested": "Ikke forespurt ennå",
   "Sun texture": "Soltekstur",
   "Select region": "Velg område",
