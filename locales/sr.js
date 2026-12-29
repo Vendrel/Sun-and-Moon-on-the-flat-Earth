@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Још није затражено",
   "Sun texture": "Текстура Сунца",
   "Select region": "Изабери област",
   "Copy link": "Копирај везу",

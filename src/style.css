@@ -582,3 +582,6 @@ header h1{padding-right:52px}
 #selection-toggle[aria-pressed="true"]{color:#eaffff;background:#28515c;border-color:#8ed8de}
 [dir="rtl"] header .eyebrow{padding-right:0;padding-left:150px}
 [dir="rtl"] header h1{padding-right:0;padding-left:52px}
+
+.texture-row[data-state="idle"] .texture-state{border:0;animation:none;display:grid;place-items:center;color:#71838c;font-size:17px;line-height:1}
+.texture-row[data-state="idle"] .texture-state::after{content:"–"}

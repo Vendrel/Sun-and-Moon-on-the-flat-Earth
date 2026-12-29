@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Ще не запитано",
   "Sun texture": "Текстура Сонця",
   "Select region": "Вибрати область",
   "Copy link": "Копіювати посилання",

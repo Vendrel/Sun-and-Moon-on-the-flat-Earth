@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Ei vielä pyydetty",
   "Sun texture": "Auringon tekstuuri",
   "Select region": "Valitse alue",
   "Copy link": "Kopioi linkki",

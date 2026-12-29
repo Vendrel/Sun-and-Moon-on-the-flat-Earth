@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Nu a fost solicitat încă",
   "Sun texture": "Textura Soarelui",
   "Select region": "Selectează zona",
   "Copy link": "Copiază linkul",

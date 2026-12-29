@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Chưa được yêu cầu",
   "Sun texture": "Kết cấu Mặt Trời",
   "Select region": "Chọn khu vực",
   "Copy link": "Sao chép liên kết",

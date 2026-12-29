@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Még nem szükséges",
   "Sun texture": "Nap-textúra",
   "Select region": "Terület kijelölése",
   "Copy link": "Hivatkozás másolása",

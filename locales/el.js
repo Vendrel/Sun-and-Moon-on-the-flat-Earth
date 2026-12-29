@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Δεν ζητήθηκε ακόμη",
   "Sun texture": "Υφή Ήλιου",
   "Select region": "Επιλογή περιοχής",
   "Copy link": "Αντιγραφή συνδέσμου",

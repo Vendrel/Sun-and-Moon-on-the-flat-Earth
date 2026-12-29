@@ -8,13 +8,15 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az átmenet sugárirányban körívekké hajlítja a korongot; a shader, a várospozíciók és a felülethez illeszkedő lokális iránykeret ugyanazt a hajlásszöget használja.
 ! Az AU távolságok fizikailag számítottak, a földközeli jelölők távolsága szemléltető. A kamerahatárok az átmenettel együtt változnak; korongnál nincs kamera a sík alatt, gömbnél mindkét pólus megközelíthető.
 
-[F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg, [D] sun-texture.jpg.
+[F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture-{1k,2k,4k,8k}.jpg, [D] sun-texture.jpg.
 ! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság. A nyilak teljes geometriájának mérete a megfigyelőhöz mért kameratengelyes mélységgel arányos, ezért zoomoláskor közel állandó a képernyőméretük; a gömbök pozíciója és mérete külön számolódik.
 
 [F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
 ! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Nap képi textúrája közös csillagászati koordinátarendszerben fordul, a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.
 
-[F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, hold- és naptextúra külön állapota és lokalizált hibajelzése.
+[F] Holdtextúra LOD és égitestek látómezője → [M] src/body-visibility.mjs, [M] src/app.js → a Holdak egyenként, kameratávolság és GPU-limit alapján 1k/2k/4k/8k textúrát kapnak; a nagyobb képek igény szerint töltődnek, a gömbnézet és a Hold-kisnézet 1k-t használ. A Nap- és Hold-gömbök méretükkel együtt vizsgált, szögtartalékkal bővített kamera-frustumon kívül nem renderelődnek.
+
+[F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, 1k/2k/4k/8k hold- és naptextúra külön állapota és lokalizált hibajelzése; a később indított LOD-betöltéseket is jelzi.
 
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.

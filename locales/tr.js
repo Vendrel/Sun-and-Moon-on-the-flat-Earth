@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Henüz istenmedi",
   "Sun texture": "Güneş dokusu",
   "Select region": "Bölge seç",
   "Copy link": "Bağlantıyı kopyala",

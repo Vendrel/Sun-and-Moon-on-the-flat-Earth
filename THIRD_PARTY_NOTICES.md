@@ -57,16 +57,16 @@ Credit the creator, link to the source and license, and indicate any changes.
 Generated with ChatGPT and supplied by a project contributor. The texture is
 illustrative; it is not an observational map of the solar surface.
 
-### `moon-texture.jpg` — Moon
+### `moon-texture-{1k,2k,4k,8k}.jpg` — Moon
 
 “Moon texture”, NASA's Scientific Visualization Studio, via Wikimedia Commons:
 https://commons.wikimedia.org/wiki/File:Moon_texture.jpg. Original NASA source:
 https://svs.gsfc.nasa.gov/4720. The Commons file page identifies the NASA image
 as public domain in the United States as a U.S. federal government work; NASA
 media guidelines and any relevant jurisdiction-specific restrictions apply.
-The project owner reports that the local copy was reduced in resolution; the
-local file is 1024 × 512 pixels. This modified local file has not been matched
-byte-for-byte against a Commons version. The application also projects and
+The project owner reports that the local copies were reduced in resolution;
+they are 1000 × 500, 2000 × 1000, 4000 × 2000 and 8000 × 4000 pixels.
+These modified files have not been matched byte-for-byte against a Commons version. The application also projects and
 shades it at runtime. Attribution: NASA's Scientific Visualization Studio.
 
 No NASA or third-party name or mark is intended to suggest endorsement of this

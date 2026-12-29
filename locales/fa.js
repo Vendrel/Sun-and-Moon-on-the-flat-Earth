@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "هنوز درخواست نشده",
   "Sun texture": "بافت خورشید",
   "Select region": "انتخاب ناحیه",
   "Copy link": "کپی پیوند",

@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "未リクエスト",
   "Sun texture": "太陽のテクスチャ",
   "Select region": "範囲を選択",
   "Copy link": "リンクをコピー",

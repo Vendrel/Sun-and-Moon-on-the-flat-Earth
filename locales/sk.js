@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Zatiaľ nevyžiadané",
   "Sun texture": "Textúra Slnka",
   "Select region": "Vybrať oblasť",
   "Copy link": "Kopírovať odkaz",

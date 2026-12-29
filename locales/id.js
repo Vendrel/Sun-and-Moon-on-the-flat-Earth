@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Not requested": "Belum diminta",
   "Sun texture": "Tekstur Matahari",
   "Select region": "Pilih wilayah",
   "Copy link": "Salin tautan",
