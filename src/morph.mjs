@@ -26,6 +26,12 @@ export function bodyDistance(diskDistance,distanceAU,radius,blend){
 }
 export function arrowSize(diskLength,blend){return diskLength*(1+3*blend)}
 
+// Perspective makes world lengths proportional to camera-space depth on screen.
+export function arrowViewScale(depth,referenceDistance,nearPlane){
+ if(!Number.isFinite(depth)||!Number.isFinite(referenceDistance)||referenceDistance<=0||!Number.isFinite(nearPlane)||nearPlane<=0)throw new RangeError('Invalid arrow view scale');
+ return Math.max(depth,nearPlane)/referenceDistance;
+}
+
 // Natural exponential curve; the scale is the physical distance in Earth radii.
 export function exponentialEase(t, distanceInEarthRadii, outward) {
  if(!Number.isFinite(t)||t<0||t>1||!Number.isFinite(distanceInEarthRadii)||distanceInEarthRadii<=0)throw new RangeError('Invalid exponential easing input');

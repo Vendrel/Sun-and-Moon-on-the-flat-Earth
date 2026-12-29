@@ -5,7 +5,7 @@ import {encodePermalink,decodePermalink} from './permalink.mjs';
 import {parseCoordinate,parseCoordinatePair} from './coordinates.mjs';
 import {compassPoint} from './compass.mjs';
 import {project, unproject, unprojectGlobe, localDirection} from './projection.mjs';
-import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,exponentialEase} from './morph.mjs';
+import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,arrowViewScale,exponentialEase} from './morph.mjs?v=2';
 import {sunEcef} from './earth-light.mjs';
 import {cameraConstraints,clampDiskTarget,globeFitDistance,globeEntryDistance,nextDiskClick} from './camera-constraints.mjs?v=4';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
@@ -28,7 +28,7 @@ let liveTime=true, instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null,
 let queuePermalink=()=>{}, setDrawerOpen=()=>{}, permalinkTouching=false, tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let savedFlatView=null, cameraTransition=null, targetTransition=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
-const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset');
+const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset'),cameraForward=new THREE.Vector3();
 const diagnostic=location.hostname==='127.0.0.1' && (location.hash==='#diagnostics'||location.hash.startsWith('#diagnostics&'));
 function format(t){return new Date(t).toISOString().slice(0,19)}
 function direction(city,body){return calculateDirection(body,instant,city.lat,city.lon,city.heightM)}
@@ -66,14 +66,14 @@ function makeArrow(body){
 }
 function updateArrow(a,city,v,body,p,moonFrame){
  const d=surfaceDirection(city.lat*rad,city.lon*rad,v.north,v.east,v.up,morph) || localDirection(city.lon*rad,v.north,v.east,v.up),dir=new THREE.Vector3(d.x,d.y,d.z).normalize(),color=city.id===CUSTOM_ID?(body==='solar'?0xff45e8:0x3fefff):(body==='solar'?0xffcf77:0x719bf2);
- a.group.position.set(p.x,p.y+.006*(1-morph),p.z);a.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);const fullLength=arrowSize(arrowLength,morph),length=fullLength-.045;a.shaft.scale.y=length;a.shaft.position.y=length/2;a.shaft.visible=v.up>=0;a.hit.scale.y=fullLength;a.hit.position.y=fullLength/2;a.head.position.y=fullLength-.032;a.dots.material.uniforms.shaftLength.value=length;a.shaft.material.color.setHex(color);a.head.material.color.setHex(color);a.shaft.material.depthTest=morph>.5;a.head.material.depthTest=morph>.5;a.dots.material.depthTest=morph>.5;a.dots.visible=v.up<0;a.dots.material.uniforms.dotColor.value.setHex(color);renderer.getDrawingBufferSize(a.dots.material.uniforms.resolution.value);a.dots.material.uniforms.pixelRatio.value=renderer.getPixelRatio();a.group.userData={city,v,body};
+ const depth=(p.x-camera.position.x)*cameraForward.x+(p.y-camera.position.y)*cameraForward.y+(p.z-camera.position.z)*cameraForward.z,viewScale=arrowViewScale(depth,Math.hypot(4,6.6)*appliedDolly,camera.near);a.group.scale.setScalar(viewScale);a.group.position.set(p.x,p.y+.006*(1-morph),p.z);a.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);const fullLength=arrowSize(arrowLength,morph),length=fullLength-.045;a.shaft.scale.y=length;a.shaft.position.y=length/2;a.shaft.visible=v.up>=0;a.hit.scale.y=fullLength;a.hit.position.y=fullLength/2;a.head.position.y=fullLength-.032;a.dots.material.uniforms.shaftLength.value=length;a.shaft.material.color.setHex(color);a.head.material.color.setHex(color);a.shaft.material.depthTest=morph>.5;a.head.material.depthTest=morph>.5;a.dots.material.depthTest=morph>.5;a.dots.visible=v.up<0;a.dots.material.uniforms.dotColor.value.setHex(color);renderer.getDrawingBufferSize(a.dots.material.uniforms.resolution.value);a.dots.material.uniforms.pixelRatio.value=renderer.getPixelRatio();a.group.userData={city,v,body};
  // The sphere center is on the forward ray at the requested world height.
  const flatOrigin=surfacePoint(city.lat*rad,city.lon*rad,D,0),flatVector=localDirection(city.lon*rad,v.north,v.east,v.up),flatDistance=boundedSphereDistance({x:flatOrigin.x,y:.006,z:flatOrigin.z},flatVector,D/4,D);
  const bodyBlend=body==='solar'?sunProgress:morph;const distance=bodyDistance(flatDistance,v.distanceAU,D,bodyBlend);
  a.globe.visible=flatDistance!==null||morph>0;a.globe.scale.setScalar(1+bodyBlend*((body==='moon'?.2725:109.1)/.035-1));a.outline.visible=hover?.city?.id===city.id;
  if(a.globe.visible){a.globe.position.copy(a.group.position).addScaledVector(dir,distance);a.globe.userData={city,v,body};if(body==='moon'){const lunar=projectedLunarFrame(moonFrame,instant,city,morph);a.globe.quaternion.copy(lunar.quaternion);a.mesh.rotation.y=moonOffset*rad;a.mesh.material.uniforms.sunDirection.value.copy(lunar.light);}}
  const screen=a.globe.visible&&diagnostic?a.globe.position.clone().project(camera):null;
- return {visible:a.globe.visible,arrowLength:fullLength,outlined:a.globe.visible&&a.outline.visible,distance,position:a.globe.visible?a.globe.position.toArray():null,screen:screen?{x:(screen.x+1)*viewport.clientWidth/2,y:(1-screen.y)*viewport.clientHeight/2,z:screen.z}:null};
+ return {visible:a.globe.visible,arrowLength:fullLength*viewScale,arrowScale:viewScale,cameraDepth:depth,outlined:a.globe.visible&&a.outline.visible,distance,position:a.globe.visible?a.globe.position.toArray():null,screen:screen?{x:(screen.x+1)*viewport.clientWidth/2,y:(1-screen.y)*viewport.clientHeight/2,z:screen.z}:null};
 }
 
 function updatePaths(city){
@@ -126,7 +126,7 @@ function refresh(){
   controls.target.lerpVectors(targetTransition.from,targetTransition.to,ease);const {fromSphere,toSphere}=targetTransition,theta=fromSphere.theta+Math.atan2(Math.sin(toSphere.theta-fromSphere.theta),Math.cos(toSphere.theta-fromSphere.theta))*ease;camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(fromSphere.radius+(toSphere.radius-fromSphere.radius)*ease,fromSphere.phi+(toSphere.phi-fromSphere.phi)*ease,theta))); 
   if(f===1){targetTransition=null;queuePermalink()}else schedule();
  }
- appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
+ appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
  const moonFrame=lunarFrame(instant);const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
  for(const [id,v,label] of [['sky-sun',refSun,t('Sun')],['sky-moon',refMoon,t('Moon')]]){const el=$(id);el.hidden=morph<0.98;if(!el.hidden){const lat=reference.lat*rad,lon=reference.lon*rad,p=surfacePoint(lat,lon,D,1),d=surfaceDirection(lat,lon,v.north,v.east,v.up,1),u=new THREE.Vector3(p.x+d.x*v.distanceAU*149597870.7/6378.137*D,p.y+d.y*v.distanceAU*149597870.7/6378.137*D,p.z+d.z*v.distanceAU*149597870.7/6378.137*D).normalize().multiplyScalar(D*1.6).project(camera);const bounds=viewport.getBoundingClientRect();el.hidden=u.z>1;const sx=Math.max(-.94,Math.min(.86,u.x)),sy=Math.max(-.9,Math.min(.9,u.y));el.style.left=(bounds.left+(sx+1)*bounds.width/2)+'px';el.style.top=(bounds.top+(1-sy)*bounds.height/2)+'px';el.textContent=(id==='sky-sun'?'☀ ':'☾ ')+label+' · '+(id==='sky-moon'?Math.round(v.distanceAU*149597870.7).toLocaleString()+' km':v.distanceAU.toFixed(5)+' AU');}}
  for(let i=0;i<cities.length;i++){

@@ -9,7 +9,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 ! Az AU távolságok fizikailag számítottak, a földközeli jelölők távolsága szemléltető. A kamerahatárok az átmenettel együtt változnak; korongnál nincs kamera a sík alatt, gömbnél mindkét pólus megközelíthető.
 
 [F] Földkorong és helyi Nap- és Hold-irányok → [M] src/app.js → [M] src/projection.mjs, [M] src/astronomy/direction.mjs → [X] Astronomy Engine, [D] data/cities.json, [D] earth_bluemarble.jpg, [D] earth-night-texture.jpg, [D] moon-texture.jpg.
-! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság.
+! Az égitest iránya lokális horizonton értendő, és a vonal hossza nem Nap-távolság. A nyilak teljes geometriájának mérete a megfigyelőhöz mért kameratengelyes mélységgel arányos, ezért zoomoláskor közel állandó a képernyőméretük; a gömbök pozíciója és mérete külön számolódik.
 
 [F] Égitestgömbök és Hold-textúra kalibráció → [M] src/sphere-placement.mjs, [M] src/moon-orientation.mjs, [M] src/app.js.
 ! A gömb középpontja az égitest irányegyenesén és a korongközéppont körüli sugáron belül van; a Hold helyi +Z tengelye a város felé mutat, a gömbök mélységteszttel takarják egymást, a holdi tengelyek és a Hold–Nap fényvektor közös csillagászati koordinátarendszerből származnak; a horizont alatti eset felhasználói döntésre vár.

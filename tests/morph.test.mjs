@@ -70,3 +70,11 @@ test('Sun exponential easing follows Earth-radius distance scale in both directi
  near(exponentialEase(.25,ratio,false),1-exponentialEase(.75,ratio,true));
  assert.ok(exponentialEase(.5,ratio,true)<exponentialEase(.5,100,true));
 });
+test('arrow dimensions track perspective depth without changing directions',async()=>{
+ const {arrowViewScale}=await import('../src/morph.mjs');
+ const near=.01,reference=5;
+ nearEqual(arrowViewScale(5,reference,near),1);nearEqual(arrowViewScale(1,reference,near),.2);
+ nearEqual(arrowViewScale(-2,reference,near),.002);
+ assert.throws(()=>arrowViewScale(1,0,near));
+ function nearEqual(a,b){assert.ok(Math.abs(a-b)<1e-12)}
+});
