@@ -725,3 +725,42 @@ header h1 span{text-shadow:0 1px #d4fff333,0 4px 12px #63d8b633}
  .panel button:not(#panel-handle):active{transform:translateY(2px);box-shadow:inset 0 2px 5px #0009,0 1px 0 #030b09}
 }
 @media(prefers-reduced-motion:reduce){.details,.panel button:not(#panel-handle){transition:none}.details:hover,.panel button:not(#panel-handle):active{transform:none}}
+
+/* Cinematic bloom: sharp illuminated cores, then two softer light falloffs. */
+:root{--bloom-mint-near:#a7ffe897;--bloom-mint-far:#6bd9bd40;--bloom-amber-near:#ffcf8b91;--bloom-amber-far:#f1a94d38}
+header .eyebrow{ text-shadow:0 0 3px #c7fff08a,0 0 12px #80e6ca45 }
+header h1 span{text-shadow:0 1px #d4fff333,0 0 5px #b6fff05e,0 0 19px #6fe5c42e,0 4px 12px #63d8b633}
+.panel section::before{box-shadow:0 0 3px var(--bloom-amber-near),0 0 13px var(--bloom-amber-far)}
+.panel section::after{filter:drop-shadow(0 0 3px #99f5da70)}
+.time-label output{color:#d4fff1;text-shadow:0 0 3px #baffea91,0 0 11px #75ebcb5a;box-shadow:inset 0 0 12px #9ee8d10d,0 0 7px #80eaca24}
+.detail-icon-sun{filter:drop-shadow(0 0 3px #ffe0a2b3) drop-shadow(0 0 8px #f7a94d68)}
+.detail-icon-moon{filter:drop-shadow(0 0 3px #bfd5ffad) drop-shadow(0 0 8px #82aaff66)}
+.detail-value b{text-shadow:0 0 5px #b8ffed36}
+.shape-toggle .shape-indicator{box-shadow:inset 0 1px #e4fff27a,inset 0 -3px #0a2017,0 2px 5px #0009,0 0 5px var(--bloom-mint-near),0 0 17px var(--bloom-mint-far)}
+.shape-toggle[aria-pressed="false"] .shape-disk svg,.shape-toggle[aria-pressed="true"] .shape-globe svg{filter:drop-shadow(0 0 3px #dcfff2c0) drop-shadow(0 0 7px #83f3ce80)}
+#now[aria-pressed="true"],#terminator-toggle[aria-pressed="true"],#selection-toggle[aria-pressed="true"],.panel-pin input:checked + .panel-pin-icon{box-shadow:inset 0 -2px #c9fff0,0 0 5px #a5ffe87a,0 0 15px #70d9bb35}
+#panel-handle span{box-shadow:0 0 4px var(--bloom-amber-near),0 0 14px var(--bloom-amber-far)}
+input[type=range]{filter:drop-shadow(0 0 3px #ffd19788) drop-shadow(0 0 7px #f5ad5638)}
+@media(hover:hover) and (pointer:fine){
+ .panel button:not(#panel-handle):hover,.panel-pin:hover .panel-pin-icon{box-shadow:inset 0 1px #eafff566,inset 0 -2px #ffd294,0 3px 0 #030b09,0 0 6px #b1ffe691,0 0 19px #75e9c54a}
+ .shape-toggle:hover .shape-indicator{box-shadow:inset 0 1px #e4fff27a,inset 0 -2px #f5bc78,0 0 7px #c0fff0a0,0 0 20px #80e8c85a}
+}
+
+/* Hover bloom breathes without shifting the hit target. */
+@keyframes hover-console-breathe{
+ 0%,100%{box-shadow:inset 0 1px #eafff566,inset 0 -2px #ffd294,0 3px 0 #030b09,0 0 5px #b1ffe66b,0 0 13px #75e9c52c}
+ 50%{box-shadow:inset 0 1px #eafff599,inset 0 -2px #ffe0aa,0 3px 0 #030b09,0 0 9px #b1ffe6ab,0 0 24px #75e9c55c}
+}
+@keyframes hover-indicator-breathe{
+ 0%,100%{box-shadow:inset 0 1px #e4fff27a,inset 0 -2px #f5bc78,0 0 5px #c0fff080,0 0 14px #80e8c840}
+ 50%{box-shadow:inset 0 1px #e4fff2b0,inset 0 -2px #ffe0aa,0 0 9px #c0fff0b0,0 0 24px #80e8c868}
+}
+@keyframes hover-card-breathe{
+ 0%,100%{box-shadow:inset 0 1px #d9ffef66,0 5px 0 #030b09,0 14px 28px #0009,0 0 10px #76d6b522}
+ 50%{box-shadow:inset 0 1px #d9ffef88,0 5px 0 #030b09,0 14px 28px #0009,0 0 22px #76d6b548}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .panel button:not(#panel-handle):hover:not(:active),.panel-pin:hover:not(:active) .panel-pin-icon{animation:hover-console-breathe 3s ease-in-out infinite}
+ .shape-toggle:hover:not(:active) .shape-indicator{animation:hover-indicator-breathe 3s ease-in-out infinite}
+ .details:hover{animation:hover-card-breathe 4s ease-in-out infinite}
+}
