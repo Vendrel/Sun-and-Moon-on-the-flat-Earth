@@ -36,6 +36,9 @@ export function envelopeValue(envelope,now){
  const progress=envelope.end<=envelope.start?1:Math.max(0,Math.min(1,(now-envelope.start)/(envelope.end-envelope.start)));
  return envelope.from+(envelope.to-envelope.from)*progress;
 }
+export function exponentialEnvelopeValue(envelope,now){
+ return envelope.to+(envelope.from-envelope.to)*Math.exp(-Math.max(0,now-envelope.start)/envelope.tau);
+}
 
 export function pickSound(files,randomValue,previous=null){
  if(!Array.isArray(files)||!Number.isFinite(randomValue)||randomValue<0||randomValue>=1)throw new RangeError('Invalid sound selection');

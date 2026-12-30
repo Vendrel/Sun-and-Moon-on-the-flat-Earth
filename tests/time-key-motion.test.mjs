@@ -58,6 +58,13 @@ test('interrupted audio ramps resume at the current gain',async()=>{
  const fadeOut={from:envelopeValue(fadeIn,1.05),to:0,start:1.05,end:1.25};near(envelopeValue(fadeOut,1.15),.125);
  const resumed={from:envelopeValue(fadeOut,1.15),to:1,start:1.15,end:1.35};near(envelopeValue(resumed,1.15),.125);near(envelopeValue(resumed,1.35),1);
 });
+test('audio envelope follows the same exponential attack and release as time motion',async()=>{
+ const {exponentialEnvelopeValue}=await import('../src/time-key-motion.mjs');
+ const attack={from:0,to:1,start:0,tau:.3},release={from:1,to:0,start:0,tau:.65};
+ near(exponentialEnvelopeValue(attack,.2),advanceTimeMotion(0,1,.2,.3,.65).velocity);
+ near(exponentialEnvelopeValue(release,.2),advanceTimeMotion(1,0,.2,.3,.65).velocity);
+ const value=exponentialEnvelopeValue(attack,.1),interrupted={from:value,to:0,start:.1,tau:.65};near(exponentialEnvelopeValue(interrupted,.1),value);
+});
 test('snapshot destination is the actual solar and lunar direction at the captured time',async()=>{
  const {createSkySnapshot,interpolateDirection}=await import('../src/time-key-motion.mjs');
  const {direction}=await import('../src/astronomy/direction.mjs');

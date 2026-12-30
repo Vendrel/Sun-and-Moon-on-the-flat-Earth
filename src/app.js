@@ -14,7 +14,7 @@ import {trajectory} from './trajectories.mjs';
 import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition,shouldCloseDrawerOnMouseLeave} from './touch-gestures.mjs?v=2';
 import {lunarFrame,solarFrame,projectedLunarFrame} from './moon-orientation.mjs?v=2';
 import {selectionContains} from './selection.mjs';
-import {advanceTimeMotion,easeTimeTransition,interpolateDirection,keyboardTimeOffset,pickSound,createSkySnapshot,envelopeValue} from './time-key-motion.mjs?v=5';
+import {advanceTimeMotion,easeTimeTransition,interpolateDirection,keyboardTimeOffset,pickSound,createSkySnapshot,exponentialEnvelopeValue} from './time-key-motion.mjs?v=6';
 import {sphereInCameraFrustum,moonLodLevel} from './body-visibility.mjs?v=2';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
@@ -30,7 +30,6 @@ const nowWhooshProbability=1;
 // A módváltási hangok szabadon bővíthetők; a program véletlenszerűen választ.
 const modeWhooshFiles=['./woosh-mode-1.mp3','./woosh-mode-2.mp3','./woosh-mode-3.mp3','./woosh-mode-3.mp3','./woosh-mode-4.mp3','./woosh-mode-5.mp3','./woosh-mode-6.mp3','./woosh-mode-7.mp3','./woosh-mode-8.mp3'];
 const globeToFlatWhooshDelayMs=2000; // Gömb → korong hang késleltetése milliszekundumban.
-const timeShiftFadeMs=500; // A/D hang felfutása és lecsengése milliszekundumban.
 const nowWhooshFile='./woosh-1.mp3';
 // Touch-hover eltolása felfelé, a képernyőmagasság arányában: 0.05 = 5vh.
 const touchHoverOffset=0.10;
@@ -44,7 +43,7 @@ let liveTime=true, instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null,
 let queuePermalink=()=>{}, setDrawerOpen=()=>{}, resetDrawerHover=()=>{}, permalinkTouching=false, tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
 let keyMotion=null,nowTransition=null,nowHold=null,lastAudioCue=null,modeWhooshTimer=null,lastModeSound=null;
 let timeShiftAudio=null,timeShiftContext=null,timeShiftGain=null,timeShiftStopTimer=null;
-let timeShiftActive=false,timeShiftPlaying=false,timeShiftEnvelope={from:0,to:0,start:0,end:0};
+let timeShiftActive=false,timeShiftPlaying=false,timeShiftEnvelope={from:0,to:0,start:0,tau:timeKeyAttackSeconds};
 let savedFlatView=null, cameraTransition=null, targetTransition=null, selection=null, selectionArmed=false, selectionDrag=null, selectionPreview=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, sunTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset'),cameraForward=new THREE.Vector3();
@@ -183,9 +182,9 @@ function playEffect(file,kind){
  try{const sound=new Audio(file);const result=sound.play();if(result&&typeof result.then==='function')result.then(()=>{if(diagnostic){entry.status='playing';schedule()}},()=>{if(diagnostic){entry.status='blocked';schedule()}})}catch{if(diagnostic)entry.status='blocked'}
 }
 function rampTimeShiftSound(target){
- const now=timeShiftContext.currentTime,gain=timeShiftGain.gain,value=envelopeValue(timeShiftEnvelope,now),end=now+timeShiftFadeMs/1000;
- gain.cancelScheduledValues(now);gain.setValueAtTime(value,now);gain.linearRampToValueAtTime(target,end);
- timeShiftEnvelope={from:value,to:target,start:now,end};
+ const now=timeShiftContext.currentTime,gain=timeShiftGain.gain,value=exponentialEnvelopeValue(timeShiftEnvelope,now),tau=target?timeKeyAttackSeconds:timeKeyReleaseSeconds;
+ gain.cancelScheduledValues(now);gain.setValueAtTime(value,now);gain.setTargetAtTime(target,now,tau);
+ timeShiftEnvelope={from:value,to:target,start:now,tau};
 }
 function setTimeShiftSound(active){
  try{
@@ -195,7 +194,7 @@ function setTimeShiftSound(active){
   timeShiftActive=active;
   clearTimeout(timeShiftStopTimer);timeShiftStopTimer=null;
   if(active){timeShiftContext.resume().catch(()=>{});if(timeShiftPlaying)rampTimeShiftSound(1);else{const playback=timeShiftAudio.play();Promise.resolve(playback).then(()=>{if(timeShiftActive){if(!timeShiftPlaying){timeShiftPlaying=true;rampTimeShiftSound(1)}}else{timeShiftAudio.pause();timeShiftPlaying=false}},()=>{})}}
-  else{rampTimeShiftSound(0);timeShiftStopTimer=setTimeout(()=>{if(!timeShiftActive){timeShiftAudio.pause();timeShiftPlaying=false}timeShiftStopTimer=null},timeShiftFadeMs)}
+  else{rampTimeShiftSound(0);timeShiftStopTimer=setTimeout(()=>{if(!timeShiftActive){timeShiftAudio.pause();timeShiftPlaying=false}timeShiftStopTimer=null},timeKeyReleaseSeconds*Math.log(1000)*1000)}
  }catch{} // A hang hiánya vagy tiltása nem akadályozhatja az idővezérlést.
 }
 function setLiveTime(enabled){liveTime=enabled;$('now').setAttribute('aria-pressed',String(enabled))}
