@@ -26,7 +26,7 @@ const bodyFrustumMarginDegrees=5; // Biztonsági szögtartalék a képszéleken.
 // A/D idővezérlés: szimulált óra/másodperc, felfutás és lecsengés valós másodpercben.
 const timeKeyHoursPerSecond=6, timeKeyAttackSeconds=.3, timeKeyReleaseSeconds=.65;
 // A Most-hang valószínűsége: 0 = soha, 1 = minden alkalommal.
-const nowWhooshProbability=.30;
+const nowWhooshProbability=1;
 // A módváltási hangok szabadon bővíthetők; a program véletlenszerűen választ.
 const modeWhooshFiles=['./woosh-mode-1.mp3','./woosh-mode-2.mp3','./woosh-mode-3.mp3','./woosh-mode-3.mp3','./woosh-mode-4.mp3','./woosh-mode-5.mp3','./woosh-mode-6.mp3','./woosh-mode-7.mp3','./woosh-mode-8.mp3'];
 const globeToFlatWhooshDelayMs=2000; // Gömb → korong hang késleltetése milliszekundumban.
