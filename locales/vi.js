@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold S for one second to return to the present. Press O to switch views.": "Giữ S trong một giây để trở về hiện tại. Nhấn O để đổi chế độ xem.",
   "Hold A or D to move time backward or forward.": "Giữ A hoặc D để lùi hoặc tiến thời gian.",
   "Not requested": "Chưa được yêu cầu",
   "Sun texture": "Kết cấu Mặt Trời",

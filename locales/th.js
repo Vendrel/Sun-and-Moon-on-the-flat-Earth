@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold S for one second to return to the present. Press O to switch views.": "กด S ค้างไว้หนึ่งวินาทีเพื่อกลับสู่เวลาปัจจุบัน กด O เพื่อเปลี่ยนมุมมอง",
   "Hold A or D to move time backward or forward.": "กด A หรือ D ค้างไว้เพื่อเลื่อนเวลาย้อนหลังหรือไปข้างหน้า",
   "Not requested": "ยังไม่ได้ร้องขอ",
   "Sun texture": "พื้นผิวดวงอาทิตย์",

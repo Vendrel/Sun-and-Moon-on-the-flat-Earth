@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold S for one second to return to the present. Press O to switch views.": "Drži S jednu sekundu za povratak na trenutačno vrijeme. Pritisni O za promjenu prikaza.",
   "Hold A or D to move time backward or forward.": "Drži A ili D za pomicanje vremena unatrag ili unaprijed.",
   "Not requested": "Još nije zatraženo",
   "Sun texture": "Tekstura Sunca",

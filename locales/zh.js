@@ -1,4 +1,5 @@
 export const dictionary = {
+  "Hold S for one second to return to the present. Press O to switch views.": "按住 S 一秒可返回当前时间。按 O 可切换视图。",
   "Hold A or D to move time backward or forward.": "按住 A 或 D 可将时间向后或向前移动。",
   "Not requested": "尚未请求",
   "Sun texture": "太阳纹理",

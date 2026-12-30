@@ -9,12 +9,12 @@ import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,arrowViewScale,expo
 import {sunEcef} from './earth-light.mjs';
 import {cameraConstraints,clampDiskTarget,globeFitDistance,globeEntryDistance,nextDiskClick,transitionOrbitStep} from './camera-constraints.mjs?v=5';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
-import {boundedSphereDistance} from './sphere-placement.mjs';
+import {signedSphereDistance,interpolateBodyPosition} from './sphere-placement.mjs?v=3';
 import {trajectory} from './trajectories.mjs';
 import {touchTimeOffset,classifyTwoFinger,drawerOpenAfterDrag,tooltipHorizontalPosition,shouldCloseDrawerOnMouseLeave} from './touch-gestures.mjs?v=2';
 import {lunarFrame,solarFrame,projectedLunarFrame} from './moon-orientation.mjs?v=2';
 import {selectionContains} from './selection.mjs';
-import {advanceTimeMotion} from './time-key-motion.mjs';
+import {advanceTimeMotion,easeTimeTransition,interpolateDirection,keyboardTimeOffset,pickSound,createSkySnapshot,envelopeValue} from './time-key-motion.mjs?v=5';
 import {sphereInCameraFrustum,moonLodLevel} from './body-visibility.mjs?v=2';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
@@ -25,6 +25,13 @@ const moonLodDistances=[{level:8,maxDistance:.18},{level:4,maxDistance:.35},{lev
 const bodyFrustumMarginDegrees=5; // Biztonsági szögtartalék a képszéleken.
 // A/D idővezérlés: szimulált óra/másodperc, felfutás és lecsengés valós másodpercben.
 const timeKeyHoursPerSecond=6, timeKeyAttackSeconds=.3, timeKeyReleaseSeconds=.65;
+// A Most-hang valószínűsége: 0 = soha, 1 = minden alkalommal.
+const nowWhooshProbability=.30;
+// A módváltási hangok szabadon bővíthetők; a program véletlenszerűen választ.
+const modeWhooshFiles=['./woosh-mode-1.mp3','./woosh-mode-2.mp3','./woosh-mode-3.mp3','./woosh-mode-3.mp3','./woosh-mode-4.mp3','./woosh-mode-5.mp3','./woosh-mode-6.mp3','./woosh-mode-7.mp3','./woosh-mode-8.mp3'];
+const globeToFlatWhooshDelayMs=2000; // Gömb → korong hang késleltetése milliszekundumban.
+const timeShiftFadeMs=500; // A/D hang felfutása és lecsengése milliszekundumban.
+const nowWhooshFile='./woosh-1.mp3';
 // Touch-hover eltolása felfelé, a képernyőmagasság arányában: 0.05 = 5vh.
 const touchHoverOffset=0.10;
 // Pályavonalak sugara jelenetegységben, illetve alap-átlátszatlanságuk.
@@ -35,7 +42,9 @@ const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
 let liveTime=true, instant=clamp(Math.floor(Date.now()/1000)*1000), anchor=null, selected=null, cities=[], renderer, scene, camera, controls;
 let queuePermalink=()=>{}, setDrawerOpen=()=>{}, resetDrawerHover=()=>{}, permalinkTouching=false, tooltipPosition=null, activeThumb=null, shiftDown=false, moonViewRenderer, moonViewScene, moonViewCamera, moonViewMesh;
-let keyMotion=null;
+let keyMotion=null,nowTransition=null,nowHold=null,lastAudioCue=null,modeWhooshTimer=null,lastModeSound=null;
+let timeShiftAudio=null,timeShiftContext=null,timeShiftGain=null,timeShiftStopTimer=null;
+let timeShiftActive=false,timeShiftPlaying=false,timeShiftEnvelope={from:0,to:0,start:0,end:0};
 let savedFlatView=null, cameraTransition=null, targetTransition=null, selection=null, selectionArmed=false, selectionDrag=null, selectionPreview=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, sunTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset'),cameraForward=new THREE.Vector3();
@@ -43,7 +52,7 @@ const moonTextures={1:null},moonTextureRequests=new Set(),moonTextureFailures=ne
 const cameraInverse=new THREE.Quaternion();
 const diagnostic=location.hostname==='127.0.0.1' && (location.hash==='#diagnostics'||location.hash.startsWith('#diagnostics&'));
 function format(t){return new Date(t).toISOString().slice(0,19)}
-function direction(city,body){return calculateDirection(body,instant,city.lat,city.lon,city.heightM)}
+function direction(city,body){if(nowTransition?.spatial){const pair=nowTransition.snapshot.get(city)[body];return interpolateDirection(pair.from,pair.to,nowTransition.progress)}return calculateDirection(body,instant,city.lat,city.lon,city.heightM)}
 
 const detailIcons={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/>',moon:'<path d="M19.3 15.2A8.4 8.4 0 0 1 8.8 4.7 8.5 8.5 0 1 0 19.3 15.2Z"/>',azimuth:'<circle cx="12" cy="12" r="9"/><path d="M15.8 8.2 14 14l-5.8 1.8L10 10l5.8-1.8Z"/><path d="M12 1v2"/>',altitude:'<path d="M3 19h18M5 16a7 7 0 0 1 14 0M12 17V4m-3 3 3-3 3 3"/>'};
 function detailIcon(name){const wrap=document.createElement('span');wrap.className='detail-icon detail-icon-'+name;wrap.setAttribute('aria-hidden','true');wrap.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${detailIcons[name]}</svg>`;return wrap}
@@ -78,17 +87,20 @@ function makeArrow(body){
 }
 function updateArrow(a,city,v,body,p,frames){
  const d=surfaceDirection(city.lat*rad,city.lon*rad,v.north,v.east,v.up,morph) || localDirection(city.lon*rad,v.north,v.east,v.up),dir=new THREE.Vector3(d.x,d.y,d.z).normalize(),color=city.id===CUSTOM_ID?(body==='solar'?0xff45e8:0x3fefff):(body==='solar'?0xffcf77:0x719bf2);
- const depth=(p.x-camera.position.x)*cameraForward.x+(p.y-camera.position.y)*cameraForward.y+(p.z-camera.position.z)*cameraForward.z,viewScale=arrowViewScale(depth,Math.hypot(4,6.6)*appliedDolly,camera.near);a.group.scale.setScalar(viewScale);a.group.position.set(p.x,p.y+.006*(1-morph),p.z);a.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);const fullLength=arrowSize(arrowLength,morph),length=fullLength-.045;a.shaft.scale.y=length;a.shaft.position.y=length/2;a.shaft.visible=v.up>=0;a.hit.scale.y=fullLength;a.hit.position.y=fullLength/2;a.head.position.y=fullLength-.032;a.dots.material.uniforms.shaftLength.value=length;a.shaft.material.color.setHex(color);a.head.material.color.setHex(color);a.shaft.material.depthTest=morph>.5;a.head.material.depthTest=morph>.5;a.dots.material.depthTest=morph>.5;a.dots.visible=v.up<0;a.dots.material.uniforms.dotColor.value.setHex(color);renderer.getDrawingBufferSize(a.dots.material.uniforms.resolution.value);a.dots.material.uniforms.pixelRatio.value=renderer.getPixelRatio();a.group.userData={city,v,body};
+ const depth=(p.x-camera.position.x)*cameraForward.x+(p.y-camera.position.y)*cameraForward.y+(p.z-camera.position.z)*cameraForward.z,viewScale=arrowViewScale(depth,Math.hypot(4,6.6)*appliedDolly,camera.near);a.group.scale.setScalar(viewScale);a.group.position.set(p.x,p.y+.006*(1-morph),p.z);a.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);const fullLength=arrowSize(arrowLength,morph)*(v.from?Math.hypot(v.north,v.east,v.up):1),length=Math.max(0,fullLength-.045);a.shaft.scale.y=length;a.shaft.position.y=length/2;a.shaft.visible=v.up>=0;a.hit.scale.y=fullLength;a.hit.position.y=fullLength/2;a.head.position.y=Math.max(0,fullLength-.032);a.dots.material.uniforms.shaftLength.value=length;a.shaft.material.color.setHex(color);a.head.material.color.setHex(color);a.shaft.material.depthTest=morph>.5;a.head.material.depthTest=morph>.5;a.dots.material.depthTest=morph>.5;a.dots.visible=v.up<0;a.dots.material.uniforms.dotColor.value.setHex(color);renderer.getDrawingBufferSize(a.dots.material.uniforms.resolution.value);a.dots.material.uniforms.pixelRatio.value=renderer.getPixelRatio();a.group.userData={city,v,body};
  // The sphere center is on the forward ray at the requested world height.
- const flatOrigin=surfacePoint(city.lat*rad,city.lon*rad,D,0),flatVector=localDirection(city.lon*rad,v.north,v.east,v.up),flatDistance=boundedSphereDistance({x:flatOrigin.x,y:.006,z:flatOrigin.z},flatVector,D/4,D);
+ const flatOrigin=surfacePoint(city.lat*rad,city.lon*rad,D,0),flatVector=localDirection(city.lon*rad,v.north,v.east,v.up),flatDistance=signedSphereDistance({x:flatOrigin.x,y:.006,z:flatOrigin.z},flatVector,D/4,D);
  const bodyBlend=body==='solar'?sunProgress:morph;const distance=bodyDistance(flatDistance,v.distanceAU,D,bodyBlend);
- const available=flatDistance!==null||morph>0,bodyScale=1+bodyBlend*((body==='moon'?.2725:109.1)/.035-1);a.globe.scale.setScalar(bodyScale);a.outline.visible=hover?.city?.id===city.id;
+ const endpoint=value=>{const vector=surfaceDirection(city.lat*rad,city.lon*rad,value.north,value.east,value.up,morph),flat=localDirection(city.lon*rad,value.north,value.east,value.up),dist=signedSphereDistance({x:flatOrigin.x,y:.006,z:flatOrigin.z},flat,D/4,D);if(dist===null&&morph===0)return null;return new THREE.Vector3(vector.x,vector.y,vector.z).normalize().multiplyScalar(bodyDistance(dist,value.distanceAU,D,bodyBlend))};
+ const fromBody=v.from?endpoint(v.from):null,toBody=v.to?endpoint(v.to):null,transitionBody=v.from?interpolateBodyPosition(fromBody,toBody,v.blend):null;
+ const available=v.from?!!transitionBody.position:(flatDistance!==null||morph>0),opacity=transitionBody?.opacity??1,bodyScale=1+bodyBlend*((body==='moon'?.2725:109.1)/.035-1);a.globe.scale.setScalar(bodyScale);a.outline.visible=hover?.city?.id===city.id;
+ a.mesh.material.transparent=opacity<1;a.mesh.material.depthWrite=opacity>=1;if(body==='moon')a.mesh.material.uniforms.viewOpacity.value=opacity;else a.mesh.material.opacity=opacity;a.outline.material.transparent=opacity<1;a.outline.material.opacity=opacity;
  let inFrustum=false,lod=null,requestedLod=null;
- if(available){a.globe.position.copy(a.group.position).addScaledVector(dir,distance);a.globe.userData={city,v,body};const relative=a.globe.position.clone().sub(camera.position).applyQuaternion(cameraInverse),sphereRadius=D*.035*bodyScale*1.13;
+ if(available){a.globe.position.copy(a.group.position);if(v.from)a.globe.position.add(new THREE.Vector3(transitionBody.position.x,transitionBody.position.y,transitionBody.position.z));else a.globe.position.addScaledVector(dir,distance);a.globe.userData={city,v,body};const relative=a.globe.position.clone().sub(camera.position).applyQuaternion(cameraInverse),sphereRadius=D*.035*bodyScale*1.13;
   inFrustum=sphereInCameraFrustum({x:relative.x,y:relative.y,z:-relative.z},sphereRadius,{fov:camera.fov,aspect:camera.aspect,near:camera.near,far:camera.far,margin:bodyFrustumMarginDegrees});
-  if(inFrustum){const frame=projectedLunarFrame(frames[body],instant,city,morph);a.globe.quaternion.copy(frame.quaternion);if(body==='moon'){a.mesh.rotation.y=moonOffset*rad;a.mesh.material.uniforms.sunDirection.value.copy(frame.light);requestedLod=moonLodLevel(a.globe.position.distanceTo(camera.position),morph,moonLodDistances,renderer.capabilities.maxTextureSize,!!cameraTransition||morph!==morphTarget);ensureMoonTexture(requestedLod);lod=[8,4,2,1].find(level=>level<=requestedLod&&moonTextures[level]);a.mesh.material.uniforms.map.value=moonTextures[lod];}}
+  if(inFrustum){const frame=projectedLunarFrame(frames[body],instant,city,morph);if(v.from){const old=projectedLunarFrame(frames.previous[body],nowTransition.from,city,morph);frame.quaternion.slerpQuaternions(old.quaternion,frame.quaternion.clone(),v.blend);frame.light.lerpVectors(old.light,frame.light.clone(),v.blend).normalize()}a.globe.quaternion.copy(frame.quaternion);if(body==='moon'){a.mesh.rotation.y=moonOffset*rad;a.mesh.material.uniforms.sunDirection.value.copy(frame.light);requestedLod=moonLodLevel(a.globe.position.distanceTo(camera.position),morph,moonLodDistances,renderer.capabilities.maxTextureSize,!!cameraTransition||morph!==morphTarget);ensureMoonTexture(requestedLod);lod=[8,4,2,1].find(level=>level<=requestedLod&&moonTextures[level]);a.mesh.material.uniforms.map.value=moonTextures[lod];}}
  }
- a.globe.visible=available&&inFrustum;
+ a.globe.visible=available&&inFrustum&&opacity>0;
  const screen=a.globe.visible&&diagnostic?a.globe.position.clone().project(camera):null;
  return {visible:a.globe.visible,available,inFrustum,lod,requestedLod,textured:body==='solar'?a.mesh.material.map===sunTexture:!!a.mesh.material.uniforms.map.value,depthTest:a.mesh.material.depthTest,depthWrite:a.mesh.material.depthWrite,orientation:a.globe.quaternion.toArray(),worldPosition:available?a.globe.position.toArray():null,arrowLength:fullLength*viewScale,arrowScale:viewScale,cameraDepth:depth,outlined:a.globe.visible&&a.outline.visible,distance,position:a.globe.visible?a.globe.position.toArray():null,screen:screen?{x:(screen.x+1)*viewport.clientWidth/2,y:(1-screen.y)*viewport.clientHeight/2,z:screen.z}:null};
 }
@@ -131,7 +143,9 @@ function renderMoonView(city,frame){
  const dir=new THREE.Vector3(d.x,d.y,d.z);moonViewCamera.position.copy(dir).multiplyScalar(-4);const localUp=surfaceDirection(city.lat*rad,city.lon*rad,0,0,1,morph);moonViewCamera.up.set(localUp.x,localUp.y,localUp.z);if(Math.abs(moonViewCamera.up.dot(dir))>.9999){const north=surfaceDirection(city.lat*rad,city.lon*rad,1,0,0,morph);moonViewCamera.up.set(north.x,north.y,north.z)}moonViewCamera.lookAt(0,0,0);moonViewRenderer.render(moonViewScene,moonViewCamera);
 }
 function refresh(){
- framePending=false; date.value=format(instant); latest=[];
+ framePending=false;
+ if(nowTransition){const f=Math.max(0,Math.min(1,(performance.now()-nowTransition.start)/1000));if(nowTransition.spatial){nowTransition.progress=f;instant=nowTransition.to}else instant=clamp(Math.round(easeTimeTransition(nowTransition.from,nowTransition.to,f)/1000)*1000);if(f===1){nowTransition=null;setLiveTime(true);syncLiveTime();queuePermalink()}else schedule()}
+ date.value=format(instant); latest=[];
  if(morph!==morphTarget||cameraTransition){
   const f=Math.min(1,(performance.now()-morphStart)/3000),ease=f*f*(3-2*f);
   morph=morphFrom+(morphTarget-morphFrom)*ease;sunProgress=sunFrom+(morphTarget-sunFrom)*exponentialEase(f,sunDistanceScale,morphTarget===1);
@@ -144,7 +158,7 @@ function refresh(){
   if(f===1){targetTransition=null;queuePermalink()}else schedule();
  }
  appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);cameraInverse.copy(camera.quaternion).invert();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
- const frames={moon:lunarFrame(instant),solar:solarFrame(instant)},moonFrame=frames.moon;const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
+ const frames=nowTransition?.spatial?nowTransition.frames:{moon:lunarFrame(instant),solar:solarFrame(instant)},moonFrame=frames.moon;const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,Math.hypot(refSun.north,refSun.east,refSun.up)<1e-10?refSun.to:refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
  for(const [id,v,label] of [['sky-sun',refSun,t('Sun')],['sky-moon',refMoon,t('Moon')]]){const el=$(id);el.hidden=morph<0.98;if(!el.hidden){const lat=reference.lat*rad,lon=reference.lon*rad,p=surfacePoint(lat,lon,D,1),d=surfaceDirection(lat,lon,v.north,v.east,v.up,1),u=new THREE.Vector3(p.x+d.x*v.distanceAU*149597870.7/6378.137*D,p.y+d.y*v.distanceAU*149597870.7/6378.137*D,p.z+d.z*v.distanceAU*149597870.7/6378.137*D).normalize().multiplyScalar(D*1.6).project(camera);const bounds=viewport.getBoundingClientRect();el.hidden=u.z>1;const sx=Math.max(-.94,Math.min(.86,u.x)),sy=Math.max(-.9,Math.min(.9,u.y));el.style.left=(bounds.left+(sx+1)*bounds.width/2)+'px';el.style.top=(bounds.top+(1-sy)*bounds.height/2)+'px';el.textContent=(id==='sky-sun'?'☀ ':'☾ ')+label+' · '+(id==='sky-moon'?Math.round(v.distanceAU*149597870.7).toLocaleString()+' km':v.distanceAU.toFixed(5)+' AU');}}
  for(let i=0;i<cities.length;i++){
   const city=cities[i],sun=direction(city,'solar'),moon=direction(city,'moon'),p=surfacePoint(city.lat*rad,city.lon*rad,D,morph);
@@ -158,10 +172,32 @@ function refresh(){
  }
  updatePaths(activeCity);
  renderMoonView(moonViewCity,moonFrame);
- if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',liveTime,offset:Number(slider.value),selected,selection:selection?{...selection}:null,selectionArmed,selectionDrawing:!!selectionDrag,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,timeKey:keyMotion?{held:[...keyMotion.keys],velocity:keyMotion.velocity,offset:keyMotion.offset}:null,freeCity,freeArrowsVisible:!!freeArrows?.sun.group.visible,moonLodLoaded:Object.keys(moonTextures).filter(level=>moonTextures[level]).map(Number),cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far,distance:camera.position.distanceTo(controls.target),globeFitDistance:globeFitDistance(D,camera.fov,camera.aspect),centeredGlobeFits:morph===1&&controls.target.length()<1e-7&&camera.position.distanceTo(controls.target)>=globeFitDistance(D,camera.fov,camera.aspect),position:camera.position.toArray(),target:controls.target.toArray(),flatView:savedFlatView?{position:savedFlatView.position.toArray(),target:savedFlatView.target.toArray()}:null},status:'ready'});
+ if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',liveTime,offset:Number(slider.value),selected,selection:selection?{...selection}:null,selectionArmed,selectionDrawing:!!selectionDrag,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,nowTransition:nowTransition?{from:nowTransition.from,to:nowTransition.to,spatial:nowTransition.spatial,progress:nowTransition.progress}:null,nowHold:!!nowHold,audioCue:lastAudioCue,timeKey:keyMotion?{held:[...keyMotion.keys],velocity:keyMotion.velocity,offset:keyMotion.offset}:null,freeCity,freeArrowsVisible:!!freeArrows?.sun.group.visible,moonLodLoaded:Object.keys(moonTextures).filter(level=>moonTextures[level]).map(Number),cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far,distance:camera.position.distanceTo(controls.target),globeFitDistance:globeFitDistance(D,camera.fov,camera.aspect),centeredGlobeFits:morph===1&&controls.target.length()<1e-7&&camera.position.distanceTo(controls.target)>=globeFitDistance(D,camera.fov,camera.aspect),position:camera.position.toArray(),target:controls.target.toArray(),flatView:savedFlatView?{position:savedFlatView.position.toArray(),target:savedFlatView.target.toArray()}:null},status:'ready'});
  renderer.render(scene,camera);
 }
 function schedule(){if(!framePending){framePending=true;requestAnimationFrame(refresh)}}
+function cancelNowTransition(){if(nowTransition){nowTransition=null;schedule()}}
+function cancelNowHold(){if(nowHold){clearTimeout(nowHold.timer);nowHold=null}}
+function playEffect(file,kind){
+ if(!file)return;const entry={kind,file,status:'requested'};if(diagnostic)lastAudioCue=entry;
+ try{const sound=new Audio(file);const result=sound.play();if(result&&typeof result.then==='function')result.then(()=>{if(diagnostic){entry.status='playing';schedule()}},()=>{if(diagnostic){entry.status='blocked';schedule()}})}catch{if(diagnostic)entry.status='blocked'}
+}
+function rampTimeShiftSound(target){
+ const now=timeShiftContext.currentTime,gain=timeShiftGain.gain,value=envelopeValue(timeShiftEnvelope,now),end=now+timeShiftFadeMs/1000;
+ gain.cancelScheduledValues(now);gain.setValueAtTime(value,now);gain.linearRampToValueAtTime(target,end);
+ timeShiftEnvelope={from:value,to:target,start:now,end};
+}
+function setTimeShiftSound(active){
+ try{
+  if(active===timeShiftActive)return;
+  if(active&&!timeShiftAudio){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;timeShiftContext=new AudioContextClass();timeShiftAudio=new Audio('./time-shift.wav');timeShiftAudio.loop=true;timeShiftGain=timeShiftContext.createGain();timeShiftGain.gain.value=0;timeShiftContext.createMediaElementSource(timeShiftAudio).connect(timeShiftGain).connect(timeShiftContext.destination)}
+  if(!timeShiftAudio)return;
+  timeShiftActive=active;
+  clearTimeout(timeShiftStopTimer);timeShiftStopTimer=null;
+  if(active){timeShiftContext.resume().catch(()=>{});if(timeShiftPlaying)rampTimeShiftSound(1);else{const playback=timeShiftAudio.play();Promise.resolve(playback).then(()=>{if(timeShiftActive){if(!timeShiftPlaying){timeShiftPlaying=true;rampTimeShiftSound(1)}}else{timeShiftAudio.pause();timeShiftPlaying=false}},()=>{})}}
+  else{rampTimeShiftSound(0);timeShiftStopTimer=setTimeout(()=>{if(!timeShiftActive){timeShiftAudio.pause();timeShiftPlaying=false}timeShiftStopTimer=null},timeShiftFadeMs)}
+ }catch{} // A hang hiánya vagy tiltása nem akadályozhatja az idővezérlést.
+}
 function setLiveTime(enabled){liveTime=enabled;$('now').setAttribute('aria-pressed',String(enabled))}
 function setTime(t){if(!Number.isFinite(t))return;setLiveTime(false);instant=clamp(Math.round(t/1000)*1000);schedule()}
 function syncLiveTime(){if(!liveTime)return;const now=clamp(Math.floor(Date.now()/1000)*1000);if(now!==instant){instant=now;schedule()}}
@@ -172,7 +208,7 @@ function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.as
 function translateUI(){
  const text=(sel,key)=>{const el=document.querySelector(sel);if(el)el.textContent=t(key)};
  text('#texture-day .texture-name','Day texture');text('#texture-night .texture-name','Night texture');for(const level of [1,2,4,8])text(`#texture-moon-${level}k .texture-name`,'Moon texture');for(const level of [1,2,4,8])$(`texture-moon-${level}k`).querySelector('.texture-name').textContent+=` · ${level}k`;text('#texture-sun .texture-name','Sun texture');for(const row of document.querySelectorAll('.texture-row'))row.querySelector('.texture-status-text').textContent=t(row.dataset.state==='done'?'Loaded':row.dataset.state==='error'?'Loading failed':row.dataset.state==='idle'?'Not requested':'Loading');
- text('.moon-view-hint','Hold Shift to view the Moon from the hovered location.');text('.time-control-hint','Hold A or D to move time backward or forward.');text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
+ text('.moon-view-hint','Hold Shift to view the Moon from the hovered location.');text('.time-control-hint','Hold A or D to move time backward or forward.');text('.shortcut-hint','Hold S for one second to return to the present. Press O to switch views.');text('.eyebrow','Astronomical projection');const h=document.querySelector('h1');h.firstChild.textContent=t('Sun and Moon');h.querySelector('span').textContent=t('on the Earth disk');
  text('.intro','One moment, many horizons. Explore where the Sun and Moon appear from places around the world.');
  document.querySelector('label[for=datetime]').firstChild.textContent=t('DATE AND TIME')+' ';text('#now','Now');text('label[for=offset]','TIME SHIFT');text('.time-label output','hours');$('offset-label').textContent=`${(Number(slider.value)/3600).toFixed(2)} ${t('hours')}`;
  if($('custom-option'))$('custom-option').textContent=t('Custom…');text('#custom-lat-label','Latitude');text('#custom-lon-label','Longitude');text('.hint','Release the slider to keep the selected time and return the handle to the center.');text('label[for=city]','LOCATION');$('city-count').textContent=`${cities.length} ${t('places')}`;
@@ -214,6 +250,10 @@ async function start(){
  for(const imageTexture of [texture,nightTexture]){if(imageTexture.image.width>renderer.capabilities.maxTextureSize){const limit=renderer.capabilities.maxTextureSize,canvas=document.createElement('canvas');canvas.width=limit;canvas.height=Math.round(limit*imageTexture.image.height/imageTexture.image.width);canvas.getContext('2d').drawImage(imageTexture.image,0,0,canvas.width,canvas.height);imageTexture.image=canvas;imageTexture.needsUpdate=true;}imageTexture.colorSpace=THREE.SRGBColorSpace;imageTexture.wrapS=THREE.RepeatWrapping;imageTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
  earthMaterial=new THREE.ShaderMaterial({uniforms:{map:{value:texture},nightMap:{value:nightTexture},showTerminator:{value:false},morph:{value:0},sunEcef:{value:new THREE.Vector3(1,0,0)}},vertexShader:`uniform float morph;varying vec2 p;void main(){p=position.xy;float r=length(p)/${D.toFixed(1)};float theta=3.14159265359*morph*r;float scale=1.0+(3.14159265359-1.0)*morph;float sinc=abs(theta)<0.001?1.0-theta*theta/6.0:sin(theta)/theta;float cosc=abs(theta)<0.001?theta/2.0-theta*theta*theta/24.0:2.0*sin(theta/2.0)*sin(theta/2.0)/theta;vec3 curved=vec3(position.xy*scale*sinc,${D.toFixed(1)}*(morph-scale*r*cosc));gl_Position=projectionMatrix*modelViewMatrix*vec4(curved,1.);}`,fragmentShader:`uniform sampler2D map;uniform sampler2D nightMap;uniform bool showTerminator;uniform vec3 sunEcef; varying vec2 p; void main(){float r=length(p)/${D.toFixed(1)};float a=atan(-p.x,p.y);float u=fract((a+3.14159265359)/6.28318530718);float v=1.0-r;vec2 px=dFdx(p),py=dFdy(p);float r2=max(dot(p,p),0.00000001);float rr=max(length(p),0.0001);vec2 gx=vec2((-p.y*px.x+p.x*px.y)/(6.28318530718*r2),-dot(p,px)/(${D.toFixed(1)}*rr));vec2 gy=vec2((-p.y*py.x+p.x*py.y)/(6.28318530718*r2),-dot(p,py)/(${D.toFixed(1)}*rr));vec4 tex=textureGrad(map,vec2(u,v),gx,gy);float latitude=1.57079632679-3.14159265359*r;vec3 normal=vec3(cos(latitude)*cos(a),cos(latitude)*sin(a),sin(latitude));float incidence=dot(normal,normalize(sunEcef));vec4 night=textureGrad(nightMap,vec2(u,v),gx,gy);float dayMask=smoothstep(-0.1045284633,0.1045284633,incidence);vec3 shaded=mix(night.rgb,tex.rgb,dayMask);float width=max(fwidth(incidence),0.00001);float middle=1.0-smoothstep(0.35*width,0.9*width,abs(incidence));float edge1=1.0-smoothstep(0.35*width,0.9*width,abs(incidence-0.1045284633));float edge2=1.0-smoothstep(0.35*width,0.9*width,abs(incidence+0.1045284633));shaded=mix(shaded,vec3(0.65,0.82,0.95),(showTerminator?0.30:0.0)*max(edge1,edge2));shaded=mix(shaded,vec3(0.95,0.98,1.0),(showTerminator?0.50:0.0)*middle);gl_FragColor=vec4(shaded,tex.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
  $('shape-toggle').addEventListener('click',()=>{
+  clearTimeout(modeWhooshTimer);modeWhooshTimer=null;
+  const modeSound=pickSound(modeWhooshFiles,Math.random(),lastModeSound),playModeSound=()=>{if(modeSound)lastModeSound=modeSound;playEffect(modeSound,'mode')};
+  if(morphTarget===1&&globeToFlatWhooshDelayMs>0)modeWhooshTimer=setTimeout(()=>{modeWhooshTimer=null;playModeSound()},globeToFlatWhooshDelayMs);
+  else playModeSound();
   for(const a of [...arrows,freeArrows])if(a)a.moon.mesh.material.uniforms.map.value=moonTextures[1];
   if(selectionDrag)finishSelection();selectionArmed=false;syncSelectionButton();targetTransition=null;const fromTarget=controls.target.clone(),fromPosition=camera.position.clone(),oldTarget=morphTarget;
   if(oldTarget===0&&morph===0)savedFlatView={position:fromPosition.clone(),target:fromTarget.clone()};
@@ -240,26 +280,39 @@ async function start(){
  window.addEventListener('keydown',ev=>{if(ev.key==='Shift'&&!shiftDown){shiftDown=true;if(hover&&cityBehindGlobe(hover.city))tooltip.hidden=true;schedule()}});window.addEventListener('keyup',ev=>{if(ev.key==='Shift'){shiftDown=false;if(selectionDrag?.shiftMode)finishSelection();if(hover)tooltip.hidden=false;schedule()}});window.addEventListener('blur',()=>{shiftDown=false;if(selectionDrag)finishSelection();schedule()});
  window.addEventListener('keydown',ev=>{if(!MOON_CALIBRATION_ENABLED||!ev.shiftKey||!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;const tag=document.activeElement?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag)||document.activeElement?.isContentEditable)return;ev.preventDefault();setMoonOffset(moonOffset+(ev.key==='ArrowRight'?1:-1))});
  date.addEventListener('focus',()=>setLiveTime(false));date.addEventListener('change',()=>{const t=Date.parse(date.value+'Z');if(Number.isFinite(t))setTime(t);else date.value=format(instant)});
- $('now').addEventListener('click',()=>{commit();setLiveTime(true);syncLiveTime()});setLiveTime(true);setInterval(syncLiveTime,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLiveTime()});
+ setLiveTime(true);setInterval(syncLiveTime,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLiveTime()});
  // A/D controls the existing centred slider with frame-rate-independent inertia.
  let timeKeyFrame=null;
  function advanceKeys(now){
   if(!keyMotion)return;const state=keyMotion,dt=Math.max(0,(now-state.last)/1000);state.last=now;
   const direction=Number(state.keys.has('d'))-Number(state.keys.has('a')),target=direction*timeKeyHoursPerSecond*3600;
   const next=advanceTimeMotion(state.velocity,target,dt,timeKeyAttackSeconds,timeKeyReleaseSeconds);state.velocity=next.velocity;
-  state.offset=Math.max(-86400,Math.min(86400,state.offset+next.delta));if((state.offset===86400&&state.velocity>0)||(state.offset===-86400&&state.velocity<0))state.velocity=0;
-  const value=Math.round(state.offset);slider.value=String(value);setTime(anchor+value*1000);$('offset-label').textContent=`${value>=0?'+':'−'}${(Math.abs(value)/3600).toFixed(2)} ${t('hours')}`;
+  const updated=keyboardTimeOffset(state.offset,next.delta,anchor,min,max,state.keys.size>0);state.offset=updated.offset;if((anchor+state.offset*1000>=max&&state.velocity>0)||(anchor+state.offset*1000<=min&&state.velocity<0))state.velocity=0;
+  const value=Math.round(state.offset),display=updated.display;slider.value=String(display);setTime(anchor+value*1000);$('offset-label').textContent=`${display>=0?'+':'−'}${(Math.abs(display)/3600).toFixed(2)} ${t('hours')}`;
  }
- function stopKeys(){if(!keyMotion)return;if(timeKeyFrame!==null)cancelAnimationFrame(timeKeyFrame);timeKeyFrame=null;keyMotion=null;commit();queuePermalink()}
+ function stopKeys(){if(!keyMotion)return;setTimeShiftSound(false);if(timeKeyFrame!==null)cancelAnimationFrame(timeKeyFrame);timeKeyFrame=null;keyMotion=null;commit();queuePermalink()}
+ function returnToNow(){cancelNowHold();stopKeys();commit();cancelNowTransition();const now=Date.now(),spatial=Math.abs(instant-now)>48*3600*1000,from=instant,to=clamp(Math.floor(now/1000)*1000);setLiveTime(false);const transition={from,to,spatial,progress:0};if(spatial){transition.snapshot=createSkySnapshot([...cities,freeCity,moonViewCity],from,to,calculateDirection);transition.frames={moon:lunarFrame(to),solar:solarFrame(to),previous:{moon:lunarFrame(from),solar:solarFrame(from)}}}transition.start=performance.now();nowTransition=transition;if(Math.random()<nowWhooshProbability)playEffect(nowWhooshFile,'now');schedule()}
+ $('now').addEventListener('click',returnToNow);
  function runKeys(now){timeKeyFrame=null;if(!keyMotion)return;advanceKeys(now);if(!keyMotion.keys.size&&Math.abs(keyMotion.velocity)<30){stopKeys();return}timeKeyFrame=requestAnimationFrame(runKeys)}
  window.addEventListener('keydown',ev=>{
   const key=ev.key.toLowerCase(),el=ev.target;if(!['a','d'].includes(key)||ev.ctrlKey||ev.altKey||ev.metaKey||ev.shiftKey||el?.isContentEditable||(el!==slider&&el?.closest?.('input,textarea,select,[contenteditable="true"]')))return;
-  ev.preventDefault();if(el===slider)ev.stopPropagation();if(keyMotion?.keys.has(key))return;if(!keyMotion){if(anchor!==null||permalinkTouching)return;setLiveTime(false);anchor=instant;keyMotion={keys:new Set(),velocity:0,offset:0,last:performance.now()}}else advanceKeys(performance.now());
-  keyMotion.keys.add(key);if(timeKeyFrame===null)timeKeyFrame=requestAnimationFrame(runKeys);
+  ev.preventDefault();if(el===slider)ev.stopPropagation();if(ev.repeat||keyMotion?.keys.has(key))return;cancelNowHold();cancelNowTransition();if(!keyMotion){if(anchor!==null||permalinkTouching)return;setLiveTime(false);anchor=instant;keyMotion={keys:new Set(),velocity:0,offset:0,last:performance.now()}}else advanceKeys(performance.now());
+  keyMotion.keys.add(key);setTimeShiftSound(true);if(timeKeyFrame===null)timeKeyFrame=requestAnimationFrame(runKeys);
  },{capture:true});
- window.addEventListener('keyup',ev=>{const key=ev.key.toLowerCase();if(!keyMotion?.keys.has(key))return;ev.preventDefault();advanceKeys(performance.now());keyMotion.keys.delete(key);if(timeKeyFrame===null)timeKeyFrame=requestAnimationFrame(runKeys)});
- window.addEventListener('blur',stopKeys);date.addEventListener('focus',stopKeys);$('now').addEventListener('click',stopKeys,{capture:true});slider.addEventListener('pointerdown',stopKeys,{capture:true});
- slider.addEventListener('pointerdown',()=>{setLiveTime(false);anchor=instant});slider.addEventListener('keydown',()=>{if(keyMotion)stopKeys();setLiveTime(false);if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
+ window.addEventListener('keyup',ev=>{const key=ev.key.toLowerCase();if(!keyMotion?.keys.has(key))return;ev.preventDefault();advanceKeys(performance.now());keyMotion.keys.delete(key);if(!keyMotion.keys.size){setTimeShiftSound(false);slider.value='0';$('offset-label').textContent=`0 ${t('hours')}`;schedule()}if(timeKeyFrame===null)timeKeyFrame=requestAnimationFrame(runKeys)});
+ // S requires a genuine one-second hold; O triggers the ordinary mode button.
+ window.addEventListener('keydown',ev=>{
+  const key=ev.key.toLowerCase(),el=ev.target;if(!['s','o'].includes(key)||ev.ctrlKey||ev.altKey||ev.metaKey||ev.shiftKey||el?.isContentEditable||(el!==slider&&el?.closest?.('input,textarea,select,[contenteditable="true"]')))return;
+  ev.preventDefault();if(el===slider)ev.stopPropagation();if(ev.repeat)return;
+  if(key==='o'){$('shape-toggle').click();return}
+  if(nowHold)return;nowHold={timer:setTimeout(()=>{if(!nowHold)return;nowHold.timer=null;if((anchor!==null&&!keyMotion)||permalinkTouching)return;returnToNow()},1000)};
+ },{capture:true});
+ window.addEventListener('keyup',ev=>{if(ev.key.toLowerCase()==='s')cancelNowHold()});
+ window.addEventListener('blur',cancelNowHold);document.addEventListener('focusin',ev=>{const el=ev.target;if(el!==slider&&(el?.isContentEditable||el?.closest?.('input,textarea,select,[contenteditable="true"]')))cancelNowHold()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelNowHold();if(nowTransition){nowTransition=null;setLiveTime(true);syncLiveTime();queuePermalink()}}});
+
+ window.addEventListener('blur',stopKeys);date.addEventListener('focus',()=>{cancelNowHold();cancelNowTransition();stopKeys()});$('now').addEventListener('click',stopKeys,{capture:true});slider.addEventListener('pointerdown',()=>{cancelNowHold();cancelNowTransition();stopKeys()},{capture:true});
+ slider.addEventListener('pointerdown',()=>{setLiveTime(false);anchor=instant});slider.addEventListener('keydown',()=>{cancelNowHold();cancelNowTransition();if(keyMotion)stopKeys();setLiveTime(false);if(anchor===null)anchor=instant});slider.addEventListener('input',()=>{if(anchor===null)anchor=instant;const delta=Number(slider.value);setTime(anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`});
  slider.addEventListener('change',commit);slider.addEventListener('pointerup',commit);slider.addEventListener('pointercancel',commit);slider.addEventListener('blur',()=>{if(keyMotion)stopKeys();else commit()});
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),sphere=new THREE.Sphere(new THREE.Vector3(),D),intersection=new THREE.Vector3();
  // Right-button drag pans only in the disk plane, without changing zoom.
@@ -330,7 +383,7 @@ async function start(){
  const updateTouchHover=ev=>updateHover({clientX:ev.clientX,clientY:ev.clientY-innerHeight*touchHoverOffset},ev);
  const snapshot=()=>{const a=[...touches.values()];if(a.length!==2)return null;return {centerX:(a[0].x+a[1].x)/2,centerY:(a[0].y+a[1].y)/2,distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
  const applyOrbit=(dx,dy)=>{const sp=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));sp.theta-=2*Math.PI*dx/viewport.clientHeight;sp.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,sp.phi-2*Math.PI*dy/viewport.clientHeight));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));controls.update();schedule()};
- const touchDown=ev=>{if(ev.pointerType!=='touch')return;stopKeys();targetTransition=null;permalinkTouching=true;ev.stopImmediatePropagation();ev.preventDefault();renderer.domElement.setPointerCapture(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateTouchHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1)gesture={mode:'orbit'};if(touches.size===2)gesture={mode:null,start:snapshot(),anchor:instant};};
+ const touchDown=ev=>{if(ev.pointerType!=='touch')return;cancelNowHold();cancelNowTransition();stopKeys();targetTransition=null;permalinkTouching=true;ev.stopImmediatePropagation();ev.preventDefault();renderer.domElement.setPointerCapture(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateTouchHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1)gesture={mode:'orbit'};if(touches.size===2)gesture={mode:null,start:snapshot(),anchor:instant};};
  const touchMove=ev=>{if(ev.pointerType!=='touch'||!touches.has(ev.pointerId))return;ev.stopImmediatePropagation();ev.preventDefault();const previous=touches.get(ev.pointerId);touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(activeThumb){if(touches.size===1){cameraInteracting=false;updateTouchHover(ev)}return}if(touchBlockedUntilClear)return;if(touches.size===1&&gesture?.mode==='orbit'){clearTouchHover();applyOrbit(ev.clientX-previous.x,ev.clientY-previous.y)}else if(touches.size===2&&gesture){const now=snapshot();if(!gesture.mode){gesture.mode=classifyTwoFinger(gesture.start,now);if(gesture.mode==='time')anchor=gesture.anchor;if(gesture.mode==='camera')gesture.last=gesture.start}if(gesture.mode==='time'){const delta=touchTimeOffset(gesture.start.centerX,now.centerX,innerWidth);slider.value=String(delta);setTime(gesture.anchor+delta*1000);$('offset-label').textContent=`${delta>=0?'+':'−'}${(Math.abs(delta)/3600).toFixed(2)} ${t('hours')}`}else if(gesture.mode==='camera'){const ratio=gesture.last.distance/Math.max(now.distance,1);const offset=camera.position.clone().sub(controls.target),length=Math.max(controls.minDistance,Math.min(controls.maxDistance,offset.length()*ratio));camera.position.copy(controls.target).add(offset.setLength(length));gesture.last=now;controls.update();schedule()}}};
  const touchEnd=ev=>{if(ev.pointerType!=='touch'||!touches.has(ev.pointerId))return;ev.stopImmediatePropagation();touches.delete(ev.pointerId);if(touches.size===0){touchBlockedUntilClear=false;permalinkTouching=false}if(gesture?.mode==='time')commit();gesture=null;if(touches.size===0)queuePermalink();if(activeThumb)clearTouchHover();};
  for(const [type,fn] of [['pointerdown',touchDown],['pointermove',touchMove],['pointerup',touchEnd],['pointercancel',touchEnd]])renderer.domElement.addEventListener(type,fn,{capture:true,passive:false});
@@ -339,10 +392,10 @@ async function start(){
  let restoringPermalink=false,permalinkTimer=null,sliderPointerDown=false;
  const permalinkState=()=>({mode:morphTarget===1?'globe':'flat',live:liveTime,time:instant,camera:camera.position.toArray(),target:controls.target.toArray(),flatCamera:(morphTarget===1&&savedFlatView)?savedFlatView.position.toArray():null,flatTarget:(morphTarget===1&&savedFlatView)?savedFlatView.target.toArray():null,city:selected,custom:custom?[custom.lat,custom.lon]:null,lang:$('language').value,terminator:earthMaterial.uniforms.showTerminator.value,pin:$('panel-pin').checked,panel:document.querySelector('.panel-drawer').dataset.open==='true',moonOffset,selection});
  const writePermalink=()=>{clearTimeout(permalinkTimer);permalinkTimer=null;let hash=encodePermalink(permalinkState(),diagnostic);if(diagnostic){const distance=camera.position.distanceTo(controls.target),fit=globeFitDistance(D,camera.fov,camera.aspect);const info=new URLSearchParams({diagDistance:distance.toFixed(7),diagFit:fit.toFixed(7),diagCenteredFit:String(morph===1&&controls.target.length()<1e-7&&distance>=fit)});hash+='&'+info.toString()}history.replaceState(history.state,'',location.pathname+location.search+hash)};
- queuePermalink=()=>{if(restoringPermalink)return;clearTimeout(permalinkTimer);permalinkTimer=null;if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag)return;permalinkTimer=setTimeout(()=>{permalinkTimer=null;if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag)return;if(morph!==morphTarget||cameraTransition||targetTransition){queuePermalink();return}writePermalink()},300)};
+ queuePermalink=()=>{if(restoringPermalink)return;clearTimeout(permalinkTimer);permalinkTimer=null;if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag||nowTransition)return;permalinkTimer=setTimeout(()=>{permalinkTimer=null;if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag||nowTransition)return;if(morph!==morphTarget||cameraTransition||targetTransition){queuePermalink();return}writePermalink()},300)};
  async function restorePermalink(state){
   if(!state||(!cities.some(c=>c.id===state.city)&&state.city!==CUSTOM_ID)||!(['auto',...languages].includes(state.lang)))return false;
-  stopKeys();restoringPermalink=true;try{
+  cancelNowHold();cancelNowTransition();stopKeys();restoringPermalink=true;try{
    if(state.custom){select.value=CUSTOM_ID;select.dispatchEvent(new Event('change'));custom.lat=state.custom[0];custom.lon=state.custom[1];latInput.value=String(custom.lat);lonInput.value=String(custom.lon);latInput.setAttribute('aria-invalid','false');lonInput.setAttribute('aria-invalid','false')}
    selected=state.city;select.value=selected;showCustom();
    $('language').value=state.lang;await setLanguage(state.lang);translateUI();
@@ -359,7 +412,7 @@ async function start(){
  date.addEventListener('focus',()=>queuePermalink());
  slider.addEventListener('pointerdown',()=>{sliderPointerDown=true;clearTimeout(permalinkTimer)});for(const event of ['pointerup','pointercancel','lostpointercapture'])slider.addEventListener(event,()=>{sliderPointerDown=false;queuePermalink()});
  let copyFeedbackTimer;const showCopyFeedback=ok=>{const button=$('copy-permalink'),message=t(ok?'Link copied':'Could not copy link');button.dataset.copyStatus=ok?'success':'error';button.title=message;$('permalink-status').textContent=message;clearTimeout(copyFeedbackTimer);copyFeedbackTimer=setTimeout(()=>{delete button.dataset.copyStatus;button.title=t('Copy link');$('permalink-status').textContent=''},2500)};
- $('copy-permalink').addEventListener('click',async()=>{if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag||morph!==morphTarget||cameraTransition||targetTransition){showCopyFeedback(false);return}try{writePermalink();await navigator.clipboard.writeText(location.href);showCopyFeedback(true)}catch{showCopyFeedback(false)}});
+ $('copy-permalink').addEventListener('click',async()=>{if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag||nowTransition||morph!==morphTarget||cameraTransition||targetTransition){showCopyFeedback(false);return}try{writePermalink();await navigator.clipboard.writeText(location.href);showCopyFeedback(true)}catch{showCopyFeedback(false)}});
  queuePermalink();
  window.addEventListener('resize',resize);resize();initialTexturesLoading=false;updateTexturePanel();
 }
