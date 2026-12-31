@@ -26,6 +26,14 @@ export function bodyDistance(diskDistance,distanceAU,radius,blend){
 }
 export function arrowSize(diskLength,blend){return diskLength*(1+3*blend)}
 
+// Ease-out when fading away, ease-in when fading back; from is the current
+// opacity so reversing an unfinished transition remains continuous.
+export function gridTransitionOpacity(from,toGlobe,t){
+ if(!Number.isFinite(from)||from<0||from>1||!Number.isFinite(t)||t<0||t>1)throw new RangeError('Invalid grid transition');
+ const progress=toGlobe?1-(1-t)*(1-t):t*t;
+ return from+((toGlobe?0:1)-from)*progress;
+}
+
 // Perspective makes world lengths proportional to camera-space depth on screen.
 export function arrowViewScale(depth,referenceDistance,nearPlane){
  if(!Number.isFinite(depth)||!Number.isFinite(referenceDistance)||referenceDistance<=0||!Number.isFinite(nearPlane)||nearPlane<=0)throw new RangeError('Invalid arrow view scale');

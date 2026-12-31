@@ -5,7 +5,7 @@ import {encodePermalink,decodePermalink} from './permalink.mjs?v=2';
 import {parseCoordinate,parseCoordinatePair} from './coordinates.mjs';
 import {compassPoint} from './compass.mjs';
 import {project, unproject, unprojectGlobe, localDirection,visibleGlobeHover} from './projection.mjs?v=2';
-import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,arrowViewScale,exponentialEase} from './morph.mjs?v=2';
+import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,arrowViewScale,exponentialEase,gridTransitionOpacity} from './morph.mjs?v=3';
 import {sunEcef} from './earth-light.mjs';
 import {cameraConstraints,clampDiskTarget,globeFitDistance,globeEntryDistance,nextDiskClick,transitionOrbitStep} from './camera-constraints.mjs?v=5';
 import {direction as calculateDirection} from './astronomy/direction.mjs';
@@ -39,7 +39,7 @@ const touchHoverOffset=0.10;
 const trajectoryRadius=0.009, trajectoryOpacity=0.5;
 const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
 // A rács féloldala a korongsugár szorzata; az opacity a kör szélétől kifelé csökken.
-const gridDivisions=20, gridExtentFactor=2.0, gridMaxOpacity=.22, gridMinOpacity=0.0;
+const gridDivisions=25, gridExtentFactor=1.616, gridMaxOpacity=.22, gridMinOpacity=0.02;
 const CUSTOM_ID='custom';
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
@@ -51,7 +51,7 @@ let timeShiftActive=false,timeShiftPlaying=false,timeShiftEnvelope={from:0,to:0,
 let savedFlatView=null, cameraTransition=null, targetTransition=null, selection=null, selectionArmed=false, selectionDrag=null, selectionPreview=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, sunTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
 let gamepadArrows=null,gamepadCity=null,gamepadTooltip=null,gamepadTooltipPosition=null;
-let diskGrid=null;
+let diskGrid=null,gridOpacity=1,gridOpacityFrom=1;
 const gamepadPaths={key:null,meshes:[]};
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset'),cameraForward=new THREE.Vector3();
 const moonTextures={1:null},moonTextureRequests=new Set(),moonTextureFailures=new Set();let ensureMoonTexture=()=>{};
@@ -154,7 +154,7 @@ function refresh(){
  date.value=format(instant); latest=[];
  if(morph!==morphTarget||cameraTransition){
   const f=Math.min(1,(performance.now()-morphStart)/3000),ease=f*f*(3-2*f);
-  morph=morphFrom+(morphTarget-morphFrom)*ease;sunProgress=sunFrom+(morphTarget-sunFrom)*exponentialEase(f,sunDistanceScale,morphTarget===1);
+  morph=morphFrom+(morphTarget-morphFrom)*ease;sunProgress=sunFrom+(morphTarget-sunFrom)*exponentialEase(f,sunDistanceScale,morphTarget===1);gridOpacity=gridTransitionOpacity(gridOpacityFrom,morphTarget===1,f);
   if(cameraTransition){const {fromTarget,toTarget,fromSphere,toSphere}=cameraTransition,current=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),next=transitionOrbitStep(current,fromSphere,toSphere,cameraTransition.lastEase,ease);controls.target.lerpVectors(fromTarget,toTarget,ease);camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(next.radius,Math.max(controls.minPolarAngle,Math.min(cameraConstraints(morph).maxPolarAngle,next.phi)),next.theta)));cameraTransition.lastEase=ease;}
   if(f===1){morph=morphTarget;sunProgress=morphTarget;cameraTransition=null;controls.enabled=true}else schedule();
  }
@@ -163,7 +163,7 @@ function refresh(){
   controls.target.lerpVectors(targetTransition.from,targetTransition.to,ease);const {fromSphere,toSphere}=targetTransition,theta=fromSphere.theta+Math.atan2(Math.sin(toSphere.theta-fromSphere.theta),Math.cos(toSphere.theta-fromSphere.theta))*ease;camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(fromSphere.radius+(toSphere.radius-fromSphere.radius)*ease,fromSphere.phi+(toSphere.phi-fromSphere.phi)*ease,theta))); 
   if(f===1){targetTransition=null;queuePermalink()}else schedule();
  }
- appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;diskGrid.material.uniforms.visibility.value=1-morph;diskGrid.visible=morph<1;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);cameraInverse.copy(camera.quaternion).invert();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
+ appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;diskGrid.material.uniforms.visibility.value=gridOpacity;diskGrid.position.y=surfacePoint(-Math.PI/2,0,D,morph).y;diskGrid.visible=gridOpacity>0;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);cameraInverse.copy(camera.quaternion).invert();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
  const frames=nowTransition?.spatial?nowTransition.frames:{moon:lunarFrame(instant),solar:solarFrame(instant)},moonFrame=frames.moon;const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,Math.hypot(refSun.north,refSun.east,refSun.up)<1e-10?refSun.to:refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
  for(const [id,v,label] of [['sky-sun',refSun,t('Sun')],['sky-moon',refMoon,t('Moon')]]){const el=$(id);el.hidden=morph<0.98;if(!el.hidden){const lat=reference.lat*rad,lon=reference.lon*rad,p=surfacePoint(lat,lon,D,1),d=surfaceDirection(lat,lon,v.north,v.east,v.up,1),u=new THREE.Vector3(p.x+d.x*v.distanceAU*149597870.7/6378.137*D,p.y+d.y*v.distanceAU*149597870.7/6378.137*D,p.z+d.z*v.distanceAU*149597870.7/6378.137*D).normalize().multiplyScalar(D*1.6).project(camera);const bounds=viewport.getBoundingClientRect();el.hidden=u.z>1;const sx=Math.max(-.94,Math.min(.86,u.x)),sy=Math.max(-.9,Math.min(.9,u.y));el.style.left=(bounds.left+(sx+1)*bounds.width/2)+'px';el.style.top=(bounds.top+(1-sy)*bounds.height/2)+'px';el.textContent=(id==='sky-sun'?'☀ ':'☾ ')+label+' · '+(id==='sky-moon'?Math.round(v.distanceAU*149597870.7).toLocaleString()+' km':v.distanceAU.toFixed(5)+' AU');}}
  for(let i=0;i<cities.length;i++){
@@ -266,7 +266,7 @@ async function start(){
   for(const a of [...arrows,freeArrows,gamepadArrows])if(a)a.moon.mesh.material.uniforms.map.value=moonTextures[1];
   if(selectionDrag)finishSelection();selectionArmed=false;syncSelectionButton();targetTransition=null;const fromTarget=controls.target.clone(),fromPosition=camera.position.clone(),oldTarget=morphTarget;
   if(oldTarget===0&&morph===0)savedFlatView={position:fromPosition.clone(),target:fromTarget.clone()};
-  morphFrom=morph;sunFrom=sunProgress;sunDistanceScale=direction(cities[0],'solar').distanceAU*149597870.7/6378.137;morphTarget=oldTarget===0?1:0;morphStart=performance.now();
+  morphFrom=morph;sunFrom=sunProgress;gridOpacityFrom=gridOpacity;sunDistanceScale=direction(cities[0],'solar').distanceAU*149597870.7/6378.137;morphTarget=oldTarget===0?1:0;morphStart=performance.now();
   const fromOffset=fromPosition.clone().sub(fromTarget);let toTarget,toOffset;
   if(morphTarget===1){toTarget=new THREE.Vector3();toOffset=fromOffset.clone().setLength(globeEntryDistance(D,camera.fov,camera.aspect,fromOffset.length(),appliedDolly))}
   else{const flat=savedFlatView??{target:new THREE.Vector3(),position:fromOffset.clone().multiplyScalar(dollyFlatEarth)};toTarget=flat.target.clone();toOffset=flat.position.clone().sub(flat.target)}
@@ -412,7 +412,7 @@ async function start(){
    if(state.custom){select.value=CUSTOM_ID;select.dispatchEvent(new Event('change'));custom.lat=state.custom[0];custom.lon=state.custom[1];latInput.value=String(custom.lat);lonInput.value=String(custom.lon);latInput.setAttribute('aria-invalid','false');lonInput.setAttribute('aria-invalid','false')}
    selected=state.city;select.value=selected;showCustom();
    $('language').value=state.lang;await setLanguage(state.lang);translateUI();
-   if(selectionDrag)finishSelection();selection=state.selection??null;selectionArmed=false;selectionPreview.visible=false;hideSelectionHover();syncSelectionButton();morph=morphFrom=morphTarget=state.mode==='globe'?1:0;sunProgress=sunFrom=morph;appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;$('shape-toggle').setAttribute('aria-pressed',String(morph===1));
+   if(selectionDrag)finishSelection();selection=state.selection??null;selectionArmed=false;selectionPreview.visible=false;hideSelectionHover();syncSelectionButton();morph=morphFrom=morphTarget=state.mode==='globe'?1:0;sunProgress=sunFrom=morph;gridOpacity=gridOpacityFrom=1-morph;appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;$('shape-toggle').setAttribute('aria-pressed',String(morph===1));
    earthMaterial.uniforms.showTerminator.value=state.terminator;$('terminator-toggle').setAttribute('aria-pressed',String(state.terminator));
    controls.maxPolarAngle=cameraConstraints(morph).maxPolarAngle;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);controls.target.fromArray(state.target??[0,0,0]);camera.position.fromArray(state.camera);savedFlatView=state.flatCamera?{position:new THREE.Vector3().fromArray(state.flatCamera),target:new THREE.Vector3().fromArray(state.flatTarget)}:null;cameraTransition=null;targetTransition=null;controls.enabled=true;controls.update();
    setLiveTime(state.live);instant=state.live?clamp(Math.floor(Date.now()/1000)*1000):state.time;

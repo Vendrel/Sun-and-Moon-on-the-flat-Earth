@@ -18,7 +18,7 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, 1k/2k/4k/8k hold- és naptextúra külön állapota és lokalizált hibajelzése; a később indított LOD-betöltéseket is jelzi.
 
-[F] Korong körüli rács → [M] src/app.js → állítható osztású, cián vonalháló; a korongsugártól a rács féloldaláig sugárirányban fakul, a korong–gömb átmenetben eltűnik.
+[F] Korong körüli rács → [M] src/app.js → állítható osztású, cián vonalháló; a korongsugártól a rács féloldaláig sugárirányban fakul, magassága a görbülő korong peremét követi, a korong–gömb átmenetben ease-out görbével eltűnik, visszafelé ease-in görbével tér vissza; irányváltáskor az aktuális áttetszőségről indul.
 
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.

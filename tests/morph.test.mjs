@@ -78,3 +78,23 @@ test('arrow dimensions track perspective depth without changing directions',asyn
  assert.throws(()=>arrowViewScale(1,0,near));
  function nearEqual(a,b){assert.ok(Math.abs(a-b)<1e-12)}
 });
+test('grid opacity eases out and in, including interrupted reversals',async()=>{
+ const {gridTransitionOpacity}=await import('../src/morph.mjs');
+ assert.equal(gridTransitionOpacity(1,true,0),1);
+ assert.equal(gridTransitionOpacity(1,true,.5),.25);
+ assert.equal(gridTransitionOpacity(1,true,1),0);
+ assert.equal(gridTransitionOpacity(0,false,.5),.25);
+ assert.equal(gridTransitionOpacity(0,false,1),1);
+ const partial=gridTransitionOpacity(1,true,.5);
+ assert.equal(gridTransitionOpacity(partial,false,0),partial);
+ assert.equal(gridTransitionOpacity(partial,false,1),1);
+});
+test('grid can follow the perimeter below the entire curved surface',()=>{
+ const radius=2;
+ for(const blend of [0,.1,.25,.5,.75,1]){
+  const edge=surfacePoint(-Math.PI/2,0,radius,blend).y;
+  for(const lat of [-Math.PI/2,-1,0,1,Math.PI/2])for(const lon of [-2,0,2])assert.ok(surfacePoint(lat,lon,radius,blend).y>=edge-1e-12);
+ }
+ near(surfacePoint(-Math.PI/2,0,radius,.5).y,-1.6366197723675806);
+ near(surfacePoint(-Math.PI/2,0,radius,1).y,-radius);
+});
