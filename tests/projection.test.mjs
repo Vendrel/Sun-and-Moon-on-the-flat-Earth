@@ -35,3 +35,10 @@ test('globe surface inverse matches rendered geographic coordinates',async()=>{
  }
  assert.equal(unprojectGlobe(0,0,0),null);
 });
+test('globe hover rejects hidden markers and hits behind the visible surface',async()=>{
+ const {visibleGlobeHover}=await import('../src/projection.mjs');
+ assert.equal(visibleGlobeHover(3,4,false),true);
+ assert.equal(visibleGlobeHover(5,4,false),false);
+ assert.equal(visibleGlobeHover(3,4,true),false);
+ assert.equal(visibleGlobeHover(3,null,false),true);
+});

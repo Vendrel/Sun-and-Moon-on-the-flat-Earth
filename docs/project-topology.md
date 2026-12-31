@@ -18,19 +18,23 @@ A forrás és a tesztek az elsődlegesek; ez navigációs index.
 
 [F] Textúrák betöltésjelzése → [M] index.html, [M] src/style.css, [M] src/app.js → nappali, éjszakai, 1k/2k/4k/8k hold- és naptextúra külön állapota és lokalizált hibajelzése; a később indított LOD-betöltéseket is jelzi.
 
+[F] Korong körüli rács → [M] src/app.js → állítható osztású, cián vonalháló; a korongsugártól a rács féloldaláig sugárirányban fakul, a korong–gömb átmenetben eltűnik.
+
 [F] Földkorong nappali–éjszakai textúramaszkolása → [M] src/earth-light.mjs → [M] src/app.js textúrashader.
 ! A terminátor három vonala külön kapcsolható és induláskor rejtett; a maszkolást a kapcsoló nem érinti. A nappali és éjszakai textúra ugyanazon vetületi UV alapján, −6° és +6° között simán keveredik. A 0°-os geometriai terminátor és a −6°/+6° szemléltető határok ugyanebből a Nap-vektorból, a textúrashaderben kerülnek a vetületre. A napfény iránya a kiválasztott UTC-t követi; a megfigyelőhöz számolt Nap-vektor Föld-középpontú közelítéssé alakul.
 
 [F] Érintéses gesztusok → [M] src/touch-gestures.mjs, [M] src/app.js → fiók húzása, kétujjas időeltolás vagy pinch, hüvelykujj-zónával aktivált korong-hover.
 ! Az időgesztus a két érintés kezdeti középpontjától a képernyő 10% és 90% széleihez rendeli a ±24 órát; az elengedés középre állítja a csúszkát.
 
+[F] Gamepad-vezérlés → [M] src/gamepad.mjs, [M] src/app.js → szabványos DualSense-kiosztás: jobb stick kamera, L2/R2 analóg dolly, bal stick célpont, D-pad bal/jobb időléptetés és fel Most, L3 kameravisszaállítás, kör nézetváltás, L1 ad hoc hover a képernyő közepéről induló, a két stick eredőjével mozgatható mutatóval; L1 alatt a stickek nem mozgatják a kamerát, az L2/R2 dolly működik; a gamepad és az egér külön ad hoc nyílpárt, tooltipet és korongnézeti pályát kezel; háromszög a panelt és a kitűzést kapcsolja, négyzet 3D-canvas PNG mentése. A lekapcsolás elengedi az idővezérlést; a gamepadhez böngésző- és eszköztámogatás szükséges.
+
 [F] Idő és ±24 órás léptetés → [M] src/app.js → közös UTC állapot → valamennyi város Nap- és Hold-iránya.
 ! A csúszka elengedése a kiválasztott időt megtartja és a fogantyút középre állítja. Az A/D billentyűk időalapú felfutással és lecsengéssel működtetik; az idő a ±24 órás kijelzési határon túl is lép, az elengedés a csúszkát azonnal középre állítja, a tehetetlenség pedig tovább hat. Nyomvatartáskor a time-shift.wav hang ismétlődik, az időléptetésével azonos exponenciális felfutással és lecsengéssel. Az S egy másodperces nyomvatartás után egy másodperc alatt a jelenre animál; a hangjelzés állítható valószínűségű. A jelentől több mint 48 órára az S és a Most gomb ugyanazzal a művelettel az égitestek és nyílcsúcsok kezdő és előre, egyetlen jelenidőpontra kiszámított végpontját térben interpolálja, nem a köztes időpontokat játssza le. A hangburkoló megszakításkor az aktuális hangerőről indul tovább. Az O a nézetkapcsolóval azonos műveletet és a bővíthető listából választott, lehetőség szerint az előzőtől különböző hangot indítja. Induláskor a rendszer másodpercenként a valós időt követi; kézi időválasztás megállítja, a Most gomb újraindítja.
 
 [F] Shift alatti helyi Hold-nézet → [M] src/app.js külön WebGL-nézet és helyi holdi koordináták → hoverelt vagy ad hoc megfigyelő a korongon és a gömbön; az égitestgömbök hoverje elrejti a kisnézetet. A Shift elengedése és az ablak fókuszvesztése elrejti a nézetet.
 
-[F] Korong-hover és 48 órás pályák → [M] src/trajectories.mjs, [M] src/projection.mjs unproject, [M] src/app.js → helyi Nap/Hold nyilak, gömbök és áttetsző pályák.
-! A pályák 90 másodperces mintákkal készülnek; a horizont alatti szakaszuk a korong alatt folytatódik, és a korong takarhatja. Az explicit városi nyíl/gömb hover elsőbbséget élvez.
+[F] Korong- és gömb-hover, valamint 48 órás pályák → [M] src/trajectories.mjs, [M] src/projection.mjs unproject, [M] src/app.js → helyi Nap/Hold nyilak, gömbök és áttetsző pályák.
+! A szabadon mutatott felszíni ponton korong- és gömbnézetben is Nap- és Hold-nyíl jelenik meg; gömbnézetben a túloldali vagy a gömb által takart helyszíntalálatok nem írják felül a látható felszíni pontot; a pályagörbe csak korongnézetben látható. A pályák 90 másodperces mintákkal készülnek; a horizont alatti szakaszuk a korong alatt folytatódik, és a korong takarhatja. Az explicit városi nyíl/gömb hover elsőbbséget élvez.
 
 [F] Hover-tooltip → [M] src/app.js, [M] src/compass.mjs, [D] locales/*.js → lokális azimut, 16 pontos lokalizált égtáj, magasság és horizontjelzés; szabad ponton mindkét égitest szerepel.
 

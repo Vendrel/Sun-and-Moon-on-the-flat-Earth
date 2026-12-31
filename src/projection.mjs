@@ -9,6 +9,10 @@ export function unproject(x, z, radius = 1) {
   if (!Number.isFinite(rho) || !(radius > 0) || rho > radius) return null;
   return {lat: Math.PI / 2 - Math.PI * rho / radius, lon: rho === 0 ? 0 : Math.atan2(-x, -z)};
 }
+// A hover ray may hit a marker beyond the first visible surface intersection.
+export function visibleGlobeHover(hitDistance,surfaceDistance,behind){
+ return !behind&&(surfaceDistance===null||hitDistance<=surfaceDistance+1e-5);
+}
 export function localDirection(lon, north, east, up) {
   return {x: Math.sin(lon) * north - Math.cos(lon) * east, y: up, z: Math.cos(lon) * north + Math.sin(lon) * east};
 }

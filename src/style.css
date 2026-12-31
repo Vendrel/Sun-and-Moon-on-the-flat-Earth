@@ -201,7 +201,7 @@ a {
 	color: #8ed8de
 }
 
-#tooltip {
+:is(#tooltip,#gamepad-tooltip) {
 	position: fixed;
 	pointer-events: none;
 	background: #0d1d28;
@@ -554,12 +554,12 @@ header {
 #texture-loading{position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;min-width:210px;border:1px solid #36515e;border-radius:12px;background:#0b1821ef;box-shadow:0 10px 32px #0009;color:#e8eff5;font-size:.85rem}
 #texture-loading[hidden]{display:none}.texture-row{display:flex;align-items:center;gap:12px;padding:4px 0}.texture-name{flex:1}.texture-state{width:16px;height:16px;flex:none;border:2px solid #4d6976;border-top-color:#a6e9e9;border-radius:50%;animation:texture-spin .8s linear infinite}.texture-row[data-state="done"] .texture-state,.texture-row[data-state="error"] .texture-state{border:0;animation:none;display:grid;place-items:center;font-size:17px;line-height:1}.texture-row[data-state="done"] .texture-state{color:#8ed8de}.texture-row[data-state="done"] .texture-state::after{content:"✓"}.texture-row[data-state="error"] .texture-state{color:#ffb5b5}.texture-row[data-state="error"] .texture-state::after{content:"×"}.texture-status-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@keyframes texture-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.texture-state{animation-duration:2s}}
 
-#tooltip{min-width:min(260px,calc(100vw - 8px));max-width:min(360px,calc(100vw - 8px));white-space:normal;direction:inherit}
-#tooltip .tooltip-location{display:block;color:#f4fafb;margin:0 0 6px}
-#tooltip .detail-row{gap:7px;padding:5px 0}
-#tooltip .detail-row>.detail-value:nth-child(2){flex-basis:108px}
-#tooltip .detail-value{flex-basis:70px}
-#tooltip .detail-below{flex:1 1 80px}
+:is(#tooltip,#gamepad-tooltip){min-width:min(260px,calc(100vw - 8px));max-width:min(360px,calc(100vw - 8px));white-space:normal;direction:inherit}
+:is(#tooltip,#gamepad-tooltip) .tooltip-location{display:block;color:#f4fafb;margin:0 0 6px}
+:is(#tooltip,#gamepad-tooltip) .detail-row{gap:7px;padding:5px 0}
+:is(#tooltip,#gamepad-tooltip) .detail-row>.detail-value:nth-child(2){flex-basis:108px}
+:is(#tooltip,#gamepad-tooltip) .detail-value{flex-basis:70px}
+:is(#tooltip,#gamepad-tooltip) .detail-below{flex:1 1 80px}
 
 #now[aria-pressed="true"]{border-color:#8ed8de;background:#24404c;color:#fff}
 
@@ -614,8 +614,8 @@ input[type=range]{accent-color:var(--console-amber)}
 .detail-row{border-color:#72958945}.detail-value b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500}.detail-below{background:#3a3123;border-color:#9c8058;color:#f3d9b4;border-radius:3px}
 .legend i{box-shadow:0 0 10px currentColor}.day{color:#ffcf77}.night{color:#7097ef}
 footer{border-color:#72958955;font-size:.8rem}summary,a{color:var(--console-cyan)}
-#tooltip,#texture-loading{border:1px solid #719a8e;border-radius:2px;background:#0a1718f5;box-shadow:0 12px 45px #000c,inset 3px 0 var(--console-amber);backdrop-filter:blur(14px)}
-#tooltip{padding:12px 14px}#texture-loading{padding:20px 22px;min-width:min(300px,calc(100vw - 32px))}
+:is(#tooltip,#gamepad-tooltip),#texture-loading{border:1px solid #719a8e;border-radius:2px;background:#0a1718f5;box-shadow:0 12px 45px #000c,inset 3px 0 var(--console-amber);backdrop-filter:blur(14px)}
+:is(#tooltip,#gamepad-tooltip){padding:12px 14px}#texture-loading{padding:20px 22px;min-width:min(300px,calc(100vw - 32px))}
 .texture-row{border-bottom:1px solid #79988a2b;padding:7px 0}.texture-row:last-child{border-bottom:0}.texture-state{border-color:#4c6a61;border-top-color:var(--console-amber)}
 .shape-toggle{border-radius:3px;border-color:#77988b;background:#0b1919ee;box-shadow:0 8px 30px #000b,inset 0 1px #ffffff18}
 .shape-toggle .shape-indicator{border-radius:1px;background:#335a4c;border-color:#b5eddb;box-shadow:inset 0 -2px var(--console-amber)}
@@ -717,7 +717,7 @@ header h1 span{text-shadow:0 1px #d4fff333,0 4px 12px #63d8b633}
 .panel button:active,.panel-pin:active .panel-pin-icon{box-shadow:inset 0 2px 5px #0009,inset 0 -1px #f5bc78,0 1px 0 #030b09}
 .shape-toggle{background-image:linear-gradient(160deg,#d8ffee16,transparent 45%,#0007);box-shadow:inset 0 1px #eafff53b,inset 0 -3px #0009,0 4px 0 #030b09,0 12px 25px #000a}
 .shape-toggle .shape-indicator{box-shadow:inset 0 1px #e4fff27a,inset 0 -3px #0a2017,0 2px 5px #0009}
-#tooltip,#texture-loading{box-shadow:inset 1px 1px #d0ffeb3d,inset 4px 0 var(--console-amber),0 4px 0 #030b09,0 16px 40px #000c}
+:is(#tooltip,#gamepad-tooltip),#texture-loading{box-shadow:inset 1px 1px #d0ffeb3d,inset 4px 0 var(--console-amber),0 4px 0 #030b09,0 16px 40px #000c}
 #panel-handle{box-shadow:inset -2px 1px #a5e3cb40,3px 3px 0 #040c0a,7px 8px 15px #0008}
 @media(hover:hover) and (pointer:fine){
  .details:hover{transform:perspective(900px) rotateX(2deg) translateY(-2px);box-shadow:inset 0 1px #d9ffef66,0 5px 0 #030b09,0 14px 28px #0009,0 0 18px #76d6b522}
@@ -764,3 +764,5 @@ input[type=range]{filter:drop-shadow(0 0 3px #ffd19788) drop-shadow(0 0 7px #f5a
  .shape-toggle:hover:not(:active) .shape-indicator{animation:hover-indicator-breathe 3s ease-in-out infinite}
  .details:hover{animation:hover-card-breathe 4s ease-in-out infinite}
 }
+/* Body pictograms remain unframed. */
+.detail-row>.detail-icon-sun,.detail-row>.detail-icon-moon{border:0;background:none;box-shadow:none}

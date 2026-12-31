@@ -4,7 +4,7 @@ import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls
 import {encodePermalink,decodePermalink} from './permalink.mjs?v=2';
 import {parseCoordinate,parseCoordinatePair} from './coordinates.mjs';
 import {compassPoint} from './compass.mjs';
-import {project, unproject, unprojectGlobe, localDirection} from './projection.mjs';
+import {project, unproject, unprojectGlobe, localDirection,visibleGlobeHover} from './projection.mjs?v=2';
 import {surfacePoint,surfaceDirection,bodyDistance,arrowSize,arrowViewScale,exponentialEase} from './morph.mjs?v=2';
 import {sunEcef} from './earth-light.mjs';
 import {cameraConstraints,clampDiskTarget,globeFitDistance,globeEntryDistance,nextDiskClick,transitionOrbitStep} from './camera-constraints.mjs?v=5';
@@ -16,9 +16,11 @@ import {lunarFrame,solarFrame,projectedLunarFrame} from './moon-orientation.mjs?
 import {selectionContains} from './selection.mjs';
 import {advanceTimeMotion,easeTimeTransition,interpolateDirection,keyboardTimeOffset,pickSound,createSkySnapshot,exponentialEnvelopeValue} from './time-key-motion.mjs?v=6';
 import {sphereInCameraFrustum,moonLodLevel} from './body-visibility.mjs?v=2';
+import {readGamepad,moveGamepadPointer} from './gamepad.mjs?v=5';
 const MOON_CALIBRATION_ENABLED=false, DEFAULT_MOON_OFFSET=-75;
 // Camera distance multiplier in disk view; globe view always uses 1.
 const dollyFlatEarth=0.7;
+const invertGamepadRightStickY=true; // true: a jobb stick függőleges iránya fordított.
 // Hold-LOD: maximális kamera–gömbközéppont távolság jelenetegységben.
 // A 1k az alap; a nagyobb textúrák csak szükség esetén töltődnek le.
 const moonLodDistances=[{level:8,maxDistance:.18},{level:4,maxDistance:.35},{level:2,maxDistance:.7}];
@@ -36,6 +38,8 @@ const touchHoverOffset=0.10;
 // Pályavonalak sugara jelenetegységben, illetve alap-átlátszatlanságuk.
 const trajectoryRadius=0.009, trajectoryOpacity=0.5;
 const trajectoryResolution=5; // Szorzó a pályagörbefelbontáshoz.
+// A rács féloldala a korongsugár szorzata; az opacity a kör szélétől kifelé csökken.
+const gridDivisions=20, gridExtentFactor=2.0, gridMaxOpacity=.22, gridMinOpacity=0.0;
 const CUSTOM_ID='custom';
 const $=id=>document.getElementById(id), rad=Math.PI/180, D=2, arrowLength=D*.20;
 const min=Date.UTC(1900,0,1), max=Date.UTC(2100,11,31,23,59,59), clamp=t=>Math.max(min,Math.min(max,t));
@@ -46,6 +50,9 @@ let timeShiftAudio=null,timeShiftContext=null,timeShiftGain=null,timeShiftStopTi
 let timeShiftActive=false,timeShiftPlaying=false,timeShiftEnvelope={from:0,to:0,start:0,tau:timeKeyAttackSeconds};
 let savedFlatView=null, cameraTransition=null, targetTransition=null, selection=null, selectionArmed=false, selectionDrag=null, selectionPreview=null;
 let arrows=[], freeArrows, freeCity=null, moonViewCity=null, hoverIsBody=false, cameraInteracting=false, pathKey=null, pathMeshes=[], hover=null, framePending=false, latest=[], moonOffset=DEFAULT_MOON_OFFSET, moonTexture, sunTexture, earthMaterial, rim, morph=0, morphFrom=0, morphTarget=0, morphStart=0, sunProgress=0, sunFrom=0, sunDistanceScale=1, appliedDolly=dollyFlatEarth;
+let gamepadArrows=null,gamepadCity=null,gamepadTooltip=null,gamepadTooltipPosition=null;
+let diskGrid=null;
+const gamepadPaths={key:null,meshes:[]};
 const viewport=$('viewport'), tooltip=$('tooltip'), date=$('datetime'), slider=$('offset'),cameraForward=new THREE.Vector3();
 const moonTextures={1:null},moonTextureRequests=new Set(),moonTextureFailures=new Set();let ensureMoonTexture=()=>{};
 const cameraInverse=new THREE.Quaternion();
@@ -66,9 +73,9 @@ function coordinateLabel(city){const [n,e,s,w]=t('Compass cardinals').split('|')
 function setDetails(city,sun,moon){
  const root=$('city-details');root.replaceChildren();const strong=document.createElement('strong');strong.textContent=city.id===CUSTOM_ID?t('Custom…'):`${city.name} · ${city.country}`;const small=document.createElement('small');small.textContent=coordinateLabel(city);root.append(strong,small,detailRow('sun',sun),detailRow('moon',moon));
 }
-function setTooltip(city,entries){
- tooltip.replaceChildren();if(city.id!=='pointer'){const name=document.createElement('strong');name.className='tooltip-location';name.textContent=city.id===CUSTOM_ID?coordinateLabel(city):`${city.name} · ${city.country}`;tooltip.append(name)}
- for(const [name,value] of entries)tooltip.append(detailRow(name,value,true));
+function setTooltip(city,entries,root=tooltip){
+ root.replaceChildren();if(city.id!=='pointer'){const name=document.createElement('strong');name.className='tooltip-location';name.textContent=city.id===CUSTOM_ID?coordinateLabel(city):`${city.name} · ${city.country}`;root.append(name)}
+ for(const [name,value] of entries)root.append(detailRow(name,value,true));
 }
 // The dots are generated in framebuffer pixels, after projection, so they
 // cannot merge merely because the camera sees the shaft at a shallow angle.
@@ -104,10 +111,10 @@ function updateArrow(a,city,v,body,p,frames){
  return {visible:a.globe.visible,available,inFrustum,lod,requestedLod,textured:body==='solar'?a.mesh.material.map===sunTexture:!!a.mesh.material.uniforms.map.value,depthTest:a.mesh.material.depthTest,depthWrite:a.mesh.material.depthWrite,orientation:a.globe.quaternion.toArray(),worldPosition:available?a.globe.position.toArray():null,arrowLength:fullLength*viewScale,arrowScale:viewScale,cameraDepth:depth,outlined:a.globe.visible&&a.outline.visible,distance,position:a.globe.visible?a.globe.position.toArray():null,screen:screen?{x:(screen.x+1)*viewport.clientWidth/2,y:(1-screen.y)*viewport.clientHeight/2,z:screen.z}:null};
 }
 
-function updatePaths(city){
+function updatePaths(city,gamepad=false){
  const key=city?`${city.id}:${city.lat}:${city.lon}:${instant}`:null;
- if(key===pathKey)return;pathKey=key;
- for(const mesh of pathMeshes){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}pathMeshes=[];
+ const oldKey=gamepad?gamepadPaths.key:pathKey;if(key===oldKey)return;if(gamepad)gamepadPaths.key=key;else pathKey=key;
+ const meshes=gamepad?gamepadPaths.meshes:pathMeshes;for(const mesh of meshes){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}meshes.length=0;
  if(!city)return;
  for(const [body,color] of [['solar',0xffcf77],['moon',0x719bf2]]){
   const points=trajectory(city,body,instant,D,192*trajectoryResolution),positions=[],alphas=[],sides=6,radius=trajectoryRadius;
@@ -120,7 +127,7 @@ function updatePaths(city){
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('alpha',new THREE.Float32BufferAttribute(alphas,1));
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{color:{value:new THREE.Color(color)}},vertexShader:'attribute float alpha;varying float opacity;void main(){opacity=alpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 color;varying float opacity;void main(){gl_FragColor=vec4(color,opacity);}' });
-  const mesh=new THREE.Mesh(geo,material);mesh.raycast=()=>{};scene.add(mesh);pathMeshes.push(mesh);
+  const mesh=new THREE.Mesh(geo,material);mesh.raycast=()=>{};scene.add(mesh);meshes.push(mesh);
  }
 }
 
@@ -156,7 +163,7 @@ function refresh(){
   controls.target.lerpVectors(targetTransition.from,targetTransition.to,ease);const {fromSphere,toSphere}=targetTransition,theta=fromSphere.theta+Math.atan2(Math.sin(toSphere.theta-fromSphere.theta),Math.cos(toSphere.theta-fromSphere.theta))*ease;camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(fromSphere.radius+(toSphere.radius-fromSphere.radius)*ease,fromSphere.phi+(toSphere.phi-fromSphere.phi)*ease,theta))); 
   if(f===1){targetTransition=null;queuePermalink()}else schedule();
  }
- appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);cameraInverse.copy(camera.quaternion).invert();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
+ appliedDolly=dollyFlatEarth+(1-dollyFlatEarth)*morph;controls.minDistance=.3+(3-.3)*morph;controls.maxDistance=Math.max(13,globeFitDistance(D,camera.fov,camera.aspect)*1.05);earthMaterial.uniforms.morph.value=morph;diskGrid.material.uniforms.visibility.value=1-morph;diskGrid.visible=morph<1;const cameraLimit=cameraConstraints(morph);controls.maxPolarAngle=cameraLimit.maxPolarAngle;if(camera.far!==cameraLimit.far){camera.far=cameraLimit.far;camera.updateProjectionMatrix();}controls.update();camera.getWorldDirection(cameraForward);cameraInverse.copy(camera.quaternion).invert();rim.visible=morph<0.001;if(diagnostic)camera.updateMatrixWorld();
  const frames=nowTransition?.spatial?nowTransition.frames:{moon:lunarFrame(instant),solar:solarFrame(instant)},moonFrame=frames.moon;const reference=cities[0], refSun=direction(reference,'solar'),refMoon=direction(reference,'moon'),sunGlobal=sunEcef(reference.lat*rad,reference.lon*rad,Math.hypot(refSun.north,refSun.east,refSun.up)<1e-10?refSun.to:refSun);earthMaterial.uniforms.sunEcef.value.set(sunGlobal.x,sunGlobal.y,sunGlobal.z);
  for(const [id,v,label] of [['sky-sun',refSun,t('Sun')],['sky-moon',refMoon,t('Moon')]]){const el=$(id);el.hidden=morph<0.98;if(!el.hidden){const lat=reference.lat*rad,lon=reference.lon*rad,p=surfacePoint(lat,lon,D,1),d=surfaceDirection(lat,lon,v.north,v.east,v.up,1),u=new THREE.Vector3(p.x+d.x*v.distanceAU*149597870.7/6378.137*D,p.y+d.y*v.distanceAU*149597870.7/6378.137*D,p.z+d.z*v.distanceAU*149597870.7/6378.137*D).normalize().multiplyScalar(D*1.6).project(camera);const bounds=viewport.getBoundingClientRect();el.hidden=u.z>1;const sx=Math.max(-.94,Math.min(.86,u.x)),sy=Math.max(-.9,Math.min(.9,u.y));el.style.left=(bounds.left+(sx+1)*bounds.width/2)+'px';el.style.top=(bounds.top+(1-sy)*bounds.height/2)+'px';el.textContent=(id==='sky-sun'?'☀ ':'☾ ')+label+' · '+(id==='sky-moon'?Math.round(v.distanceAU*149597870.7).toLocaleString()+' km':v.distanceAU.toFixed(5)+' AU');}}
  for(let i=0;i<cities.length;i++){
@@ -165,13 +172,15 @@ function refresh(){
   if(city.id===selected)setDetails(city,sun,moon);
  }
  const activeCity=morph===0?(hover?.city??freeCity):null;
- if(freeArrows){const show=!!freeCity&&morph===0;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,0);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,frames);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,frames)}}
+ if(freeArrows){const show=!!freeCity&&(morph===0||morph===1)&&morph===morphTarget;for(const a of [freeArrows.sun,freeArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(freeCity,'solar'),moon=direction(freeCity,'moon'),p=surfacePoint(freeCity.lat*rad,freeCity.lon*rad,D,morph);updateArrow(freeArrows.sun,freeCity,sun,'solar',p,frames);updateArrow(freeArrows.moon,freeCity,moon,'moon',p,frames)}}
+ if(gamepadArrows){const show=!!gamepadCity&&(morph===0||morph===1)&&morph===morphTarget;for(const a of [gamepadArrows.sun,gamepadArrows.moon]){a.group.visible=show;if(!show)a.globe.visible=false}if(show){const sun=direction(gamepadCity,'solar'),moon=direction(gamepadCity,'moon'),p=surfacePoint(gamepadCity.lat*rad,gamepadCity.lon*rad,D,morph);updateArrow(gamepadArrows.sun,gamepadCity,sun,'solar',p,frames);updateArrow(gamepadArrows.moon,gamepadCity,moon,'moon',p,frames);if(gamepadTooltipPosition){setTooltip(gamepadCity,[['sun',sun],['moon',moon]],gamepadTooltip);gamepadTooltip.hidden=false;gamepadTooltip.style.left=Math.max(4,Math.min(gamepadTooltipPosition.x+15,innerWidth-gamepadTooltip.offsetWidth-4))+'px';gamepadTooltip.style.top=Math.max(4,Math.min(gamepadTooltipPosition.y+15,innerHeight-gamepadTooltip.offsetHeight-4))+'px'}}else gamepadTooltip.hidden=true}
  if(!tooltip.hidden&&tooltipPosition){
   const city=hover?.city??freeCity;if(city){const data=city.id==='pointer'?(morph===0?{sun:freeArrows.sun.group.userData.v,moon:freeArrows.moon.group.userData.v}:{sun:direction(city,'solar'),moon:direction(city,'moon')}):latest.find(item=>item.id===city.id);if(data){const entries=hover?[[hover.body==='solar'?'sun':'moon',hover.body==='solar'?data.sun:data.moon]]:[['sun',data.sun],['moon',data.moon]];setTooltip(city,entries);tooltip.style.left=tooltipHorizontalPosition(tooltipPosition.x,tooltip.offsetWidth,innerWidth,activeThumb?.side,innerHeight*touchHoverOffset*1)+'px';tooltip.style.top=Math.max(4,Math.min(tooltipPosition.y+15,innerHeight-tooltip.offsetHeight-4))+'px'}}
  }
  updatePaths(activeCity);
+ updatePaths(morph===0?gamepadCity:null,true);
  renderMoonView(moonViewCity,moonFrame);
- if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',liveTime,offset:Number(slider.value),selected,selection:selection?{...selection}:null,selectionArmed,selectionDrawing:!!selectionDrag,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,nowTransition:nowTransition?{from:nowTransition.from,to:nowTransition.to,spatial:nowTransition.spatial,progress:nowTransition.progress}:null,nowHold:!!nowHold,audioCue:lastAudioCue,timeKey:keyMotion?{held:[...keyMotion.keys],velocity:keyMotion.velocity,offset:keyMotion.offset}:null,freeCity,freeArrowsVisible:!!freeArrows?.sun.group.visible,moonLodLoaded:Object.keys(moonTextures).filter(level=>moonTextures[level]).map(Number),cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far,distance:camera.position.distanceTo(controls.target),globeFitDistance:globeFitDistance(D,camera.fov,camera.aspect),centeredGlobeFits:morph===1&&controls.target.length()<1e-7&&camera.position.distanceTo(controls.target)>=globeFitDistance(D,camera.fov,camera.aspect),position:camera.position.toArray(),target:controls.target.toArray(),flatView:savedFlatView?{position:savedFlatView.position.toArray(),target:savedFlatView.target.toArray()}:null},status:'ready'});
+ if(diagnostic)$('diagnostics').textContent=JSON.stringify({utc:format(instant)+'Z',liveTime,offset:Number(slider.value),selected,selection:selection?{...selection}:null,selectionArmed,selectionDrawing:!!selectionDrag,hoverId:hover?.city?.id??null,terminator:earthMaterial.uniforms.showTerminator.value,morph,sunProgress,sunDistanceScale,moonOffset,nowTransition:nowTransition?{from:nowTransition.from,to:nowTransition.to,spatial:nowTransition.spatial,progress:nowTransition.progress}:null,nowHold:!!nowHold,audioCue:lastAudioCue,timeKey:keyMotion?{held:[...keyMotion.keys],velocity:keyMotion.velocity,offset:keyMotion.offset}:null,freeCity,freeArrowsVisible:!!freeArrows?.sun.group.visible,gamepadCity,gamepadArrowsVisible:!!gamepadArrows?.sun.group.visible,gamepadPathCount:gamepadPaths.meshes.length,moonLodLoaded:Object.keys(moonTextures).filter(level=>moonTextures[level]).map(Number),cameraInteracting,moonView:{visible:!$('moon-view').hidden,cityId:moonViewCity?.id??null,opacity:!$('moon-view').hidden?moonViewMesh.material.uniforms.viewOpacity.value:null},pathCount:pathMeshes.length,cities:latest,camera:{up:camera.up.toArray(),quaternion:camera.quaternion.toArray(),maxPolarAngle:controls.maxPolarAngle,polarAngle:controls.getPolarAngle(),far:camera.far,distance:camera.position.distanceTo(controls.target),globeFitDistance:globeFitDistance(D,camera.fov,camera.aspect),centeredGlobeFits:morph===1&&controls.target.length()<1e-7&&camera.position.distanceTo(controls.target)>=globeFitDistance(D,camera.fov,camera.aspect),position:camera.position.toArray(),target:controls.target.toArray(),flatView:savedFlatView?{position:savedFlatView.position.toArray(),target:savedFlatView.target.toArray()}:null},status:'ready'});
  renderer.render(scene,camera);
 }
 function schedule(){if(!framePending){framePending=true;requestAnimationFrame(refresh)}}
@@ -249,11 +258,12 @@ async function start(){
  for(const imageTexture of [texture,nightTexture]){if(imageTexture.image.width>renderer.capabilities.maxTextureSize){const limit=renderer.capabilities.maxTextureSize,canvas=document.createElement('canvas');canvas.width=limit;canvas.height=Math.round(limit*imageTexture.image.height/imageTexture.image.width);canvas.getContext('2d').drawImage(imageTexture.image,0,0,canvas.width,canvas.height);imageTexture.image=canvas;imageTexture.needsUpdate=true;}imageTexture.colorSpace=THREE.SRGBColorSpace;imageTexture.wrapS=THREE.RepeatWrapping;imageTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
  earthMaterial=new THREE.ShaderMaterial({uniforms:{map:{value:texture},nightMap:{value:nightTexture},showTerminator:{value:false},morph:{value:0},sunEcef:{value:new THREE.Vector3(1,0,0)}},vertexShader:`uniform float morph;varying vec2 p;void main(){p=position.xy;float r=length(p)/${D.toFixed(1)};float theta=3.14159265359*morph*r;float scale=1.0+(3.14159265359-1.0)*morph;float sinc=abs(theta)<0.001?1.0-theta*theta/6.0:sin(theta)/theta;float cosc=abs(theta)<0.001?theta/2.0-theta*theta*theta/24.0:2.0*sin(theta/2.0)*sin(theta/2.0)/theta;vec3 curved=vec3(position.xy*scale*sinc,${D.toFixed(1)}*(morph-scale*r*cosc));gl_Position=projectionMatrix*modelViewMatrix*vec4(curved,1.);}`,fragmentShader:`uniform sampler2D map;uniform sampler2D nightMap;uniform bool showTerminator;uniform vec3 sunEcef; varying vec2 p; void main(){float r=length(p)/${D.toFixed(1)};float a=atan(-p.x,p.y);float u=fract((a+3.14159265359)/6.28318530718);float v=1.0-r;vec2 px=dFdx(p),py=dFdy(p);float r2=max(dot(p,p),0.00000001);float rr=max(length(p),0.0001);vec2 gx=vec2((-p.y*px.x+p.x*px.y)/(6.28318530718*r2),-dot(p,px)/(${D.toFixed(1)}*rr));vec2 gy=vec2((-p.y*py.x+p.x*py.y)/(6.28318530718*r2),-dot(p,py)/(${D.toFixed(1)}*rr));vec4 tex=textureGrad(map,vec2(u,v),gx,gy);float latitude=1.57079632679-3.14159265359*r;vec3 normal=vec3(cos(latitude)*cos(a),cos(latitude)*sin(a),sin(latitude));float incidence=dot(normal,normalize(sunEcef));vec4 night=textureGrad(nightMap,vec2(u,v),gx,gy);float dayMask=smoothstep(-0.1045284633,0.1045284633,incidence);vec3 shaded=mix(night.rgb,tex.rgb,dayMask);float width=max(fwidth(incidence),0.00001);float middle=1.0-smoothstep(0.35*width,0.9*width,abs(incidence));float edge1=1.0-smoothstep(0.35*width,0.9*width,abs(incidence-0.1045284633));float edge2=1.0-smoothstep(0.35*width,0.9*width,abs(incidence+0.1045284633));shaded=mix(shaded,vec3(0.65,0.82,0.95),(showTerminator?0.30:0.0)*max(edge1,edge2));shaded=mix(shaded,vec3(0.95,0.98,1.0),(showTerminator?0.50:0.0)*middle);gl_FragColor=vec4(shaded,tex.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
  $('shape-toggle').addEventListener('click',()=>{
+  if(freeCity){freeCity=null;moonViewCity=null;tooltip.hidden=true}
   clearTimeout(modeWhooshTimer);modeWhooshTimer=null;
   const modeSound=pickSound(modeWhooshFiles,Math.random(),lastModeSound),playModeSound=()=>{if(modeSound)lastModeSound=modeSound;playEffect(modeSound,'mode')};
   if(morphTarget===1&&globeToFlatWhooshDelayMs>0)modeWhooshTimer=setTimeout(()=>{modeWhooshTimer=null;playModeSound()},globeToFlatWhooshDelayMs);
   else playModeSound();
-  for(const a of [...arrows,freeArrows])if(a)a.moon.mesh.material.uniforms.map.value=moonTextures[1];
+  for(const a of [...arrows,freeArrows,gamepadArrows])if(a)a.moon.mesh.material.uniforms.map.value=moonTextures[1];
   if(selectionDrag)finishSelection();selectionArmed=false;syncSelectionButton();targetTransition=null;const fromTarget=controls.target.clone(),fromPosition=camera.position.clone(),oldTarget=morphTarget;
   if(oldTarget===0&&morph===0)savedFlatView={position:fromPosition.clone(),target:fromTarget.clone()};
   morphFrom=morph;sunFrom=sunProgress;sunDistanceScale=direction(cities[0],'solar').distanceAU*149597870.7/6378.137;morphTarget=oldTarget===0?1:0;morphStart=performance.now();
@@ -265,8 +275,11 @@ async function start(){
  });
  $('terminator-toggle').addEventListener('click',()=>{const enabled=!earthMaterial.uniforms.showTerminator.value;earthMaterial.uniforms.showTerminator.value=enabled;$('terminator-toggle').setAttribute('aria-pressed',String(enabled));schedule()});
  const verts=[],segments=128,rings=64;for(let j=0;j<rings;j++)for(let i=0;i<segments;i++){const point=(r,a)=>[D*r*Math.sin(a),D*r*Math.cos(a),0],a=i*2*Math.PI/segments,b=(i+1)*2*Math.PI/segments,r=j/rings,q=(j+1)/rings;verts.push(...point(r,a),...point(q,a),...point(q,b),...point(r,a),...point(q,b),...point(r,b))}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.computeVertexNormals();earthMaterial.side=THREE.DoubleSide;const disk=new THREE.Mesh(geo,earthMaterial);disk.frustumCulled=false;disk.rotation.x=-Math.PI/2;scene.add(disk);
+ const gridExtent=D*gridExtentFactor,gridVertices=[];for(let i=0;i<=gridDivisions;i++){const c=-gridExtent+2*gridExtent*i/gridDivisions;gridVertices.push(-gridExtent,-.003,c,gridExtent,-.003,c,c,-.003,-gridExtent,c,-.003,gridExtent)}
+ const gridGeometry=new THREE.BufferGeometry();gridGeometry.setAttribute('position',new THREE.Float32BufferAttribute(gridVertices,3));
+ const gridMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{visibility:{value:1},innerRadius:{value:D},outerRadius:{value:gridExtent},maxOpacity:{value:gridMaxOpacity},minOpacity:{value:gridMinOpacity}},vertexShader:'varying vec2 worldXZ;void main(){worldXZ=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float visibility;uniform float innerRadius;uniform float outerRadius;uniform float maxOpacity;uniform float minOpacity;varying vec2 worldXZ;void main(){float r=length(worldXZ);if(r>outerRadius)discard;float fade=smoothstep(innerRadius,max(innerRadius+0.0001,outerRadius),r);gl_FragColor=vec4(0.1,0.95,1.0,mix(maxOpacity,minOpacity,fade)*visibility);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});diskGrid=new THREE.LineSegments(gridGeometry,gridMaterial);scene.add(diskGrid);
  rim=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({length:256},(_,i)=>new THREE.Vector3(D*Math.sin(i*Math.PI/128),.002,-D*Math.cos(i*Math.PI/128)))),new THREE.LineBasicMaterial({color:0x5ca9bb}));scene.add(rim);
- arrows=cities.map(()=>({sun:makeArrow('solar'),moon:makeArrow('moon')}));freeArrows={sun:makeArrow('solar'),moon:makeArrow('moon')};freeArrows.sun.group.visible=false;freeArrows.moon.group.visible=false;const select=$('city');for(const c of cities){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.name} · ${c.country}`;select.append(o)}const option=document.createElement('option');option.id='custom-option';option.value=CUSTOM_ID;option.textContent=t('Custom…');select.append(option);selected=(cities.find(c=>c.name==='Budapest')||cities[0]).id;select.value=selected;$('city-count').textContent=`${cities.length} ${t('places')}`;
+ arrows=cities.map(()=>({sun:makeArrow('solar'),moon:makeArrow('moon')}));freeArrows={sun:makeArrow('solar'),moon:makeArrow('moon')};gamepadArrows={sun:makeArrow('solar'),moon:makeArrow('moon')};for(const pair of [freeArrows,gamepadArrows]){pair.sun.group.visible=false;pair.moon.group.visible=false}gamepadTooltip=tooltip.cloneNode(false);gamepadTooltip.id='gamepad-tooltip';gamepadTooltip.hidden=true;tooltip.parentNode.append(gamepadTooltip);const select=$('city');for(const c of cities){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.name} · ${c.country}`;select.append(o)}const option=document.createElement('option');option.id='custom-option';option.value=CUSTOM_ID;option.textContent=t('Custom…');select.append(option);selected=(cities.find(c=>c.name==='Budapest')||cities[0]).id;select.value=selected;$('city-count').textContent=`${cities.length} ${t('places')}`;
  let custom=null;const latInput=$('custom-lat'),lonInput=$('custom-lon');
  const showCustom=()=>{$('custom-coordinates').hidden=selected!==CUSTOM_ID};
  select.addEventListener('change',()=>{selected=select.value;if(selected===CUSTOM_ID&&!custom){const original=cities.find(c=>c.name==='Budapest')||cities[0];custom={id:CUSTOM_ID,name:'',country:'',lat:original.lat,lon:original.lon,heightM:0};cities.push(custom);arrows.push({sun:makeArrow('solar'),moon:makeArrow('moon')});latInput.value=String(custom.lat);lonInput.value=String(custom.lon)}showCustom();schedule()});
@@ -355,7 +368,8 @@ async function start(){
   if(cameraInteracting||selectionDrag?.down)return;
   const rect=renderer.domElement.getBoundingClientRect();const setRay=point=>{pointer.set((point.clientX-rect.left)/rect.width*2-1,-((point.clientY-rect.top)/rect.height)*2+1);ray.setFromCamera(pointer,camera)};setRay(hitPoint);
   const candidates=arrows.flatMap(a=>a.sun.group.visible?[a.sun.group,a.moon.group,...(a.sun.globe.visible?[a.sun.globe]:[]),...(a.moon.globe.visible?[a.moon.globe]:[])]:[]);
-  const hits=ray.intersectObjects(candidates,true);
+  const surfaceHit=morph===1?ray.ray.intersectSphere(sphere,intersection):null,surfaceDistance=surfaceHit?ray.ray.origin.distanceTo(surfaceHit):null;
+  const hits=ray.intersectObjects(candidates,true).filter(hit=>morph!==1||visibleGlobeHover(hit.distance,surfaceDistance,cityBehindGlobe(hit.object.parent.userData.city)));
   if(hits.length){hover=hits[0].object.parent.userData;hoverIsBody=hits[0].object.geometry instanceof THREE.SphereGeometry;freeCity=null;tooltip.hidden=shiftDown&&cityBehindGlobe(hover.city)}
   else{setRay(ev);hover=null;hoverIsBody=false;tooltip.hidden=true;freeCity=null;let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);if(point)freeCity={id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}}
   tooltipPosition={x:ev.clientX,y:ev.clientY};if(freeCity)tooltip.hidden=false;
@@ -412,6 +426,30 @@ async function start(){
  slider.addEventListener('pointerdown',()=>{sliderPointerDown=true;clearTimeout(permalinkTimer)});for(const event of ['pointerup','pointercancel','lostpointercapture'])slider.addEventListener(event,()=>{sliderPointerDown=false;queuePermalink()});
  let copyFeedbackTimer;const showCopyFeedback=ok=>{const button=$('copy-permalink'),message=t(ok?'Link copied':'Could not copy link');button.dataset.copyStatus=ok?'success':'error';button.title=message;$('permalink-status').textContent=message;clearTimeout(copyFeedbackTimer);copyFeedbackTimer=setTimeout(()=>{delete button.dataset.copyStatus;button.title=t('Copy link');$('permalink-status').textContent=''},2500)};
  $('copy-permalink').addEventListener('click',async()=>{if(cameraInteracting||permalinkTouching||sliderPointerDown||anchor!==null||selectionDrag||nowTransition||morph!==morphTarget||cameraTransition||targetTransition){showCopyFeedback(false);return}try{writePermalink();await navigator.clipboard.writeText(location.href);showCopyFeedback(true)}catch{showCopyFeedback(false)}});
+ // Poll only while a controller is connected; button edges are independent of frame rate.
+ let gamepadFrame=null,gamepadLast=0,gamepadPrevious={},gamepadHover=false,gamepadPointer=null;
+ const gamepadPointerSpeed=600; // Képpont/másodperc teljes kitérésnél.
+ const clearGamepadHover=()=>{gamepadCity=null;gamepadTooltipPosition=null;gamepadTooltip.hidden=true;schedule()};
+ const sendTimeKey=(key,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key,bubbles:true}));
+ function gamepadLoop(now){
+  gamepadFrame=null;const pad=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected&&p.mapping==='standard');
+  if(!pad||document.hidden){for(const [name,key] of [['left','a'],['right','d']])if(gamepadPrevious[name])sendTimeKey(key,false);gamepadPrevious={};gamepadLast=0;gamepadPointer=null;if(gamepadHover){gamepadHover=false;clearGamepadHover()}if(pad)gamepadFrame=requestAnimationFrame(gamepadLoop);return}
+  const state=readGamepad(pad),dt=gamepadLast?Math.min((now-gamepadLast)/1000,.05):0;gamepadLast=now;
+  for(const [name,key] of [['left','a'],['right','d']])if(state[name]!==!!gamepadPrevious[name])sendTimeKey(key,state[name]);
+  if(state.now&&!gamepadPrevious.now)returnToNow();
+  if(state.mode&&!gamepadPrevious.mode)$('shape-toggle').click();
+  if(state.panel&&!gamepadPrevious.panel){const pin=$('panel-pin');pin.checked=document.querySelector('.panel-drawer').dataset.open!=='true';pin.dispatchEvent(new Event('change',{bubbles:true}))}
+  if(state.reset&&!gamepadPrevious.reset){const offset=camera.position.clone().sub(controls.target),end=new THREE.Vector3(0,4,6.6).multiplyScalar(morphTarget===0?dollyFlatEarth:1);if(morphTarget===1)end.setLength(Math.max(end.length(),globeFitDistance(D,camera.fov,camera.aspect)*1.05));targetTransition={from:controls.target.clone(),to:new THREE.Vector3(),fromSphere:new THREE.Spherical().setFromVector3(offset),toSphere:new THREE.Spherical().setFromVector3(end),start:performance.now()};schedule()}
+  if(state.screenshot&&!gamepadPrevious.screenshot){renderer.render(scene,camera);const canvas=document.createElement('canvas');canvas.width=renderer.domElement.width;canvas.height=renderer.domElement.height;const ctx=canvas.getContext('2d');if(ctx){ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderer.domElement,0,0);canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='sun-moon-view.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000)},'image/png')}}
+  const moving=state.orbitX||state.orbitY||state.panX||state.panY||state.zoom;
+  if(moving&&dt){targetTransition=null;const offset=camera.position.clone().sub(controls.target),s=new THREE.Spherical().setFromVector3(offset);s.theta-=state.orbitX*dt;s.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,s.phi+state.orbitY*dt*(invertGamepadRightStickY?-1:1)));s.radius=Math.max(controls.minDistance,Math.min(controls.maxDistance,s.radius*Math.exp(state.zoom*dt)));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));
+   if((state.panX||state.panY)&&morph===morphTarget&&!cameraTransition){const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1),move=right.multiplyScalar(state.panX).addScaledVector(up,-state.panY).multiplyScalar(s.radius*dt);if(morph===0){move.y=0;const next=controls.target.clone().add(move),p=clampDiskTarget(next.x,next.z,D);move.set(p.x-controls.target.x,-controls.target.y,p.z-controls.target.z)}else{const next=controls.target.clone().add(move).clampLength(0,D);move.copy(next).sub(controls.target)}controls.target.add(move);camera.position.add(move)}controls.update();schedule();queuePermalink()}
+  if(state.hover&&(morph===0||morph===1)&&morph===morphTarget){const rect=renderer.domElement.getBoundingClientRect();if(!gamepadPointer)gamepadPointer={x:rect.width/2,y:rect.height/2};gamepadPointer=moveGamepadPointer(gamepadPointer,state.hoverX,state.hoverY,dt,rect.width,rect.height,gamepadPointerSpeed);pointer.set(gamepadPointer.x/rect.width*2-1,1-gamepadPointer.y/rect.height*2);ray.setFromCamera(pointer,camera);let point=null;if(morph===0&&ray.ray.intersectPlane(plane,intersection))point=unproject(intersection.x,intersection.z,D);else if(morph===1&&ray.ray.intersectSphere(sphere,intersection))point=unprojectGlobe(intersection.x,intersection.y,intersection.z);gamepadCity=point?{id:'pointer',name:'',country:'',lat:point.lat/rad,lon:point.lon/rad,heightM:0}:null;gamepadTooltipPosition={x:rect.left+gamepadPointer.x,y:rect.top+gamepadPointer.y};gamepadHover=true;schedule()}
+  else if(gamepadHover){gamepadHover=false;gamepadPointer=null;clearGamepadHover()}
+  gamepadPrevious=state;gamepadFrame=requestAnimationFrame(gamepadLoop);
+ }
+ function startGamepad(){if(gamepadFrame===null)gamepadFrame=requestAnimationFrame(gamepadLoop)}
+ window.addEventListener('gamepadconnected',startGamepad);window.addEventListener('gamepaddisconnected',startGamepad);if(Array.from(navigator.getGamepads?.()??[]).some(Boolean))startGamepad();
  queuePermalink();
  window.addEventListener('resize',resize);resize();initialTexturesLoading=false;updateTexturePanel();
 }
