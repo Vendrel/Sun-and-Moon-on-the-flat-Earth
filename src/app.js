@@ -361,8 +361,10 @@ async function start(){
   diskClicks=click;if(click.count<2)return;
   const reset=click.count===3,point=reset?new THREE.Vector3():panPoint(ev.clientX,ev.clientY);if(reset)diskClicks=null;
   if(!point||Math.hypot(point.x,point.z)>D)return;
-  const offset=camera.position.clone().sub(controls.target),endOffset=reset?new THREE.Vector3(0,4*dollyFlatEarth,6.6*dollyFlatEarth):offset;targetTransition={from:controls.target.clone(),to:point.clone(),fromSphere:new THREE.Spherical().setFromVector3(offset),toSphere:new THREE.Spherical().setFromVector3(endOffset),start:performance.now()};queuePermalink();schedule();
+  startTargetTransition(point,reset);
  });
+
+ function startTargetTransition(point,reset){const offset=camera.position.clone().sub(controls.target),distance=morphTarget===0?Math.hypot(4,6.6)*dollyFlatEarth:Math.max(Math.hypot(4,6.6),globeFitDistance(D,camera.fov,camera.aspect)*1.05),end=reset?offset.clone().setLength(distance):offset;targetTransition={from:controls.target.clone(),to:point.clone(),fromSphere:new THREE.Spherical().setFromVector3(offset),toSphere:new THREE.Spherical().setFromVector3(end),start:performance.now()};queuePermalink();schedule()}
 
  function updateHover(ev,hitPoint=ev){
   if(cameraInteracting||selectionDrag?.down)return;
@@ -439,7 +441,7 @@ async function start(){
   if(state.now&&!gamepadPrevious.now)returnToNow();
   if(state.mode&&!gamepadPrevious.mode)$('shape-toggle').click();
   if(state.panel&&!gamepadPrevious.panel){const pin=$('panel-pin');pin.checked=document.querySelector('.panel-drawer').dataset.open!=='true';pin.dispatchEvent(new Event('change',{bubbles:true}))}
-  if(state.reset&&!gamepadPrevious.reset){const offset=camera.position.clone().sub(controls.target),end=new THREE.Vector3(0,4,6.6).multiplyScalar(morphTarget===0?dollyFlatEarth:1);if(morphTarget===1)end.setLength(Math.max(end.length(),globeFitDistance(D,camera.fov,camera.aspect)*1.05));targetTransition={from:controls.target.clone(),to:new THREE.Vector3(),fromSphere:new THREE.Spherical().setFromVector3(offset),toSphere:new THREE.Spherical().setFromVector3(end),start:performance.now()};schedule()}
+  if(state.reset&&!gamepadPrevious.reset)startTargetTransition(new THREE.Vector3(),true);
   if(state.screenshot&&!gamepadPrevious.screenshot){renderer.render(scene,camera);const canvas=document.createElement('canvas');canvas.width=renderer.domElement.width;canvas.height=renderer.domElement.height;const ctx=canvas.getContext('2d');if(ctx){ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderer.domElement,0,0);canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='sun-moon-view.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000)},'image/png')}}
   const moving=state.orbitX||state.orbitY||state.panX||state.panY||state.zoom;
   if(moving&&dt){targetTransition=null;const offset=camera.position.clone().sub(controls.target),s=new THREE.Spherical().setFromVector3(offset);s.theta-=state.orbitX*dt;s.phi=Math.max(controls.minPolarAngle,Math.min(controls.maxPolarAngle,s.phi+state.orbitY*dt*(invertGamepadRightStickY?-1:1)));s.radius=Math.max(controls.minDistance,Math.min(controls.maxDistance,s.radius*Math.exp(state.zoom*dt)));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));
