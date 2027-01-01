@@ -766,3 +766,37 @@ input[type=range]{filter:drop-shadow(0 0 3px #ffd19788) drop-shadow(0 0 7px #f5a
 }
 /* Body pictograms remain unframed. */
 .detail-row>.detail-icon-sun,.detail-row>.detail-icon-moon{border:0;background:none;box-shadow:none}
+/* Body-size mode: equal-width native radio controls. */
+.body-size-mode{display:flex;position:relative;min-width:0;margin:20px 0 0;padding:4px;border:1px solid #769a8c;background:#0a1918;box-shadow:inset 0 1px #e4fff21f,0 3px 0 #030b09}
+.body-size-mode legend{padding:0 6px;color:#b4cbc6;font:600 .68rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase}
+.body-size-mode label{position:relative;display:flex;flex:1 1 50%;min-width:0;cursor:pointer;letter-spacing:.06em}
+.body-size-mode input{position:absolute;opacity:0;width:1px;height:1px}
+.body-size-mode label span{display:grid;place-items:center;width:100%;min-height:40px;padding:6px;color:#a9c5bb;text-align:center;overflow-wrap:anywhere;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+.body-size-mode input:checked+span{color:#effff9;background:#305849;box-shadow:inset 0 1px #e4fff277,inset 0 -2px #f5bc78,0 0 12px #80e8c855;text-shadow:0 0 6px #baffea80}
+.body-size-mode input:focus-visible+span{outline:2px solid #f5bc78;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.body-size-mode label span{transition:none}}
+
+/* A single sliding indicator sits behind the two equal radio labels. */
+.body-size-mode{display:block;width:100%;padding:4px}
+.body-size-options{position:relative;display:flex;isolation:isolate;width:100%;min-width:0}
+.body-size-mode label{z-index:1;flex:0 0 50%;width:50%;margin:0}
+.body-size-mode input{appearance:none;position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;clip-path:inset(50%)}
+.body-size-mode label span{background:transparent;box-shadow:none;text-transform:uppercase}
+.body-size-mode input:checked+span{background:transparent;box-shadow:none}
+.body-size-indicator{position:absolute;z-index:0;inset-block:0;inset-inline-start:0;width:50%;border:1px solid #b5eddb;background:#335a4c;box-shadow:inset 0 1px #e4fff27a,inset 0 -2px #f5bc78,0 0 12px #80e8c855;transition:transform .32s cubic-bezier(.22,.75,.22,1);pointer-events:none}
+.body-size-options:has(input[value="realistic"]:checked) .body-size-indicator{transform:translateX(100%)}
+[dir="rtl"] .body-size-options:has(input[value="realistic"]:checked) .body-size-indicator{transform:translateX(-100%)}
+@media(prefers-reduced-motion:reduce){.body-size-indicator{transition:none}}
+/* Shortcut help uses the same illuminated hardware language as the console. */
+kbd,.controller-key{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:2px 6px;border:1px solid #769e91;border-radius:4px;background:linear-gradient(#263f38,#101d1c);box-shadow:inset 0 1px #e1fff02e,0 2px 0 #020907;color:#e8fff5;font:600 .72rem/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;white-space:nowrap;vertical-align:middle}
+.controller-key{border-radius:999px;border-color:#86bba7;color:#d0fff0;box-shadow:inset 0 1px #e1fff02e,0 0 8px #80e8c82b}
+#shortcut-tooltip{position:fixed;z-index:40;display:flex;flex-direction:column;gap:8px;max-width:min(310px,calc(100vw - 8px));padding:10px 12px;border:1px solid #8bc7b2;background:#091918f7;color:#eafff6;box-shadow:inset 3px 0 #f5bc78,0 6px 24px #000b,0 0 14px #83e9c32b;font-size:.8rem;pointer-events:none}
+#shortcut-tooltip[hidden]{display:none}
+.shortcut-symbols{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#controller-shortcuts{display:grid;gap:7px;margin-top:16px;padding:12px;border:1px solid #719a8e55;background:#0b1c19b8}
+#controller-shortcuts>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#controller-shortcuts .shortcut-symbols{justify-content:flex-end}
+@media(max-width:420px){#controller-shortcuts{padding:9px}#controller-shortcuts>div{flex-wrap:wrap}}
+.shortcut-icon{display:inline-flex;flex:none;width:16px;height:16px;align-items:center;justify-content:center;color:#a8e7d2;vertical-align:middle}
+.shortcut-icon svg{display:block;width:100%;height:100%}
+kbd .shortcut-icon,.controller-key .shortcut-icon{width:13px;height:13px}

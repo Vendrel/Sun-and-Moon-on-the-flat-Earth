@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Şimdiki zamana dönmek için S tuşunu bir saniye basılı tut. Görünümü değiştirmek için O tuşuna bas.",
+  "Disk / globe": "Disk / küre",
+  "Sun / Moon size": "Güneş ve Ay boyutu",
+  "Illustrative": "Örnek",
+  "Realistic": "Gerçekçi",
+  "Hold S for one second to return to the present. Press W to switch views.": "Şimdiki zamana dönmek için S tuşunu bir saniye basılı tut. Görünümü değiştirmek için W tuşuna bas.",
   "Hold A or D to move time backward or forward.": "Zamanı geri veya ileri almak için A ya da D tuşunu basılı tut.",
   "Not requested": "Henüz istenmedi",
   "Sun texture": "Güneş dokusu",

@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "বর্তমান সময়ে ফিরতে S এক সেকেন্ড চেপে ধরো। দৃশ্য বদলাতে O চাপো।",
+  "Disk / globe": "চাকতি / গোলক",
+  "Sun / Moon size": "সূর্য ও চাঁদের আকার",
+  "Illustrative": "চিত্রমূলক",
+  "Realistic": "বাস্তব",
+  "Hold S for one second to return to the present. Press W to switch views.": "বর্তমান সময়ে ফিরতে S এক সেকেন্ড চেপে ধরো। দৃশ্য বদলাতে W চাপো।",
   "Hold A or D to move time backward or forward.": "সময় পিছিয়ে বা এগিয়ে নিতে A বা D চেপে ধরো।",
   "Not requested": "এখনও অনুরোধ করা হয়নি",
   "Sun texture": "সূর্যের টেক্সচার",

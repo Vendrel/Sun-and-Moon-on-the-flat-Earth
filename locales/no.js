@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Hold S inne i ett sekund for å gå tilbake til nå. Trykk O for å bytte visning.",
+  "Disk / globe": "Skive / globus",
+  "Sun / Moon size": "Solens og månens størrelse",
+  "Illustrative": "Illustrativ",
+  "Realistic": "Realistisk",
+  "Hold S for one second to return to the present. Press W to switch views.": "Hold S inne i ett sekund for å gå tilbake til nå. Trykk W for å bytte visning.",
   "Hold A or D to move time backward or forward.": "Hold A eller D inne for å flytte tiden bakover eller fremover.",
   "Not requested": "Ikke forespurt ennå",
   "Sun texture": "Soltekstur",

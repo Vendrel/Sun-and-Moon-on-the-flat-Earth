@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "按住 S 一秒可返回当前时间。按 O 可切换视图。",
+  "Disk / globe": "圆盘 / 地球",
+  "Sun / Moon size": "太阳与月球大小",
+  "Illustrative": "示意",
+  "Realistic": "真实",
+  "Hold S for one second to return to the present. Press W to switch views.": "按住 S 一秒可返回当前时间。按 W 可切换视图。",
   "Hold A or D to move time backward or forward.": "按住 A 或 D 可将时间向后或向前移动。",
   "Not requested": "尚未请求",
   "Sun texture": "太阳纹理",

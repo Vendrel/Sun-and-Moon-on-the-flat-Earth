@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Giữ S trong một giây để trở về hiện tại. Nhấn O để đổi chế độ xem.",
+  "Disk / globe": "Đĩa / địa cầu",
+  "Sun / Moon size": "Kích thước Mặt Trời và Mặt Trăng",
+  "Illustrative": "Minh họa",
+  "Realistic": "Thực tế",
+  "Hold S for one second to return to the present. Press W to switch views.": "Giữ S trong một giây để trở về hiện tại. Nhấn W để đổi chế độ xem.",
   "Hold A or D to move time backward or forward.": "Giữ A hoặc D để lùi hoặc tiến thời gian.",
   "Not requested": "Chưa được yêu cầu",
   "Sun texture": "Kết cấu Mặt Trời",

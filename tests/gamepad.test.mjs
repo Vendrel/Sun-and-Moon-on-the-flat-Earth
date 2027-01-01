@@ -33,3 +33,7 @@ test('gamepad hover cursor moves in pixel space and stays in the viewport',async
 test('unavailable controller input is neutral',()=>{
  const state=readGamepad(null);assert.equal(state.orbitX,0);assert.equal(state.zoom,0);assert.equal(state.hover,false);
 });
+test('DualSense cross selects the body size action',()=>{
+ const buttons=Array.from({length:16},()=>({pressed:false,value:0}));buttons[0].pressed=true;
+ assert.equal(readGamepad({axes:[],buttons}).sizeMode,true);
+});

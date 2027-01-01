@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Tartsd lenyomva az S billentyűt egy másodpercig a jelenlegi időhöz való visszatéréshez. Az O billentyűvel válthatsz nézetet.",
+  "Disk / globe": "Korong / gömb",
+  "Sun / Moon size": "Nap/Hold-méretezés",
+  "Illustrative": "Illusztratív",
+  "Realistic": "Valós",
+  "Hold S for one second to return to the present. Press W to switch views.": "Tartsd lenyomva az S billentyűt egy másodpercig a jelenlegi időhöz való visszatéréshez. Az W billentyűvel válthatsz nézetet.",
   "Hold A or D to move time backward or forward.": "Tartsd lenyomva az A vagy a D billentyűt az idő vissza- vagy előreléptetéséhez.",
   "Not requested": "Még nem szükséges",
   "Sun texture": "Nap-textúra",

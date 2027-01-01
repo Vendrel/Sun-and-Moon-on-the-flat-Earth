@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Ține apăsată tasta S timp de o secundă pentru a reveni la prezent. Apasă O pentru a schimba vizualizarea.",
+  "Disk / globe": "Disc / glob",
+  "Sun / Moon size": "Dimensiunea Soarelui și a Lunii",
+  "Illustrative": "Ilustrativ",
+  "Realistic": "Realist",
+  "Hold S for one second to return to the present. Press W to switch views.": "Ține apăsată tasta S timp de o secundă pentru a reveni la prezent. Apasă W pentru a schimba vizualizarea.",
   "Hold A or D to move time backward or forward.": "Ține apăsată tasta A sau D pentru a deplasa timpul înapoi sau înainte.",
   "Not requested": "Nu a fost solicitat încă",
   "Sun texture": "Textura Soarelui",

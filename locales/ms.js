@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Tekan dan tahan S selama satu saat untuk kembali ke masa semasa. Tekan O untuk menukar paparan.",
+  "Disk / globe": "Cakera / glob",
+  "Sun / Moon size": "Saiz Matahari dan Bulan",
+  "Illustrative": "Ilustratif",
+  "Realistic": "Realistik",
+  "Hold S for one second to return to the present. Press W to switch views.": "Tekan dan tahan S selama satu saat untuk kembali ke masa semasa. Tekan W untuk menukar paparan.",
   "Hold A or D to move time backward or forward.": "Tekan dan tahan A atau D untuk mengundurkan atau memajukan masa.",
   "Not requested": "Belum diminta",
   "Sun texture": "Tekstur Matahari",

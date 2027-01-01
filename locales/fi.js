@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Pidä S painettuna sekunnin ajan palataksesi nykyhetkeen. Vaihda näkymää O-näppäimellä.",
+  "Disk / globe": "Kiekko / maapallo",
+  "Sun / Moon size": "Auringon ja Kuun koko",
+  "Illustrative": "Havainnollinen",
+  "Realistic": "Todellinen",
+  "Hold S for one second to return to the present. Press W to switch views.": "Pidä S painettuna sekunnin ajan palataksesi nykyhetkeen. Vaihda näkymää W-näppäimellä.",
   "Hold A or D to move time backward or forward.": "Pidä A- tai D-näppäintä painettuna siirtääksesi aikaa taakse- tai eteenpäin.",
   "Not requested": "Ei vielä pyydetty",
   "Sun texture": "Auringon tekstuuri",

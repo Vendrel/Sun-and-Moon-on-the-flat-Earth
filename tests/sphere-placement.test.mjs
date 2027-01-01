@@ -64,3 +64,11 @@ test('radius limit preserves ray, height when possible, and handles horizon',asy
  }
  assert.equal(boundedSphereDistance(p,{x:1,y:-.1,z:0},.5,r),null);
 });
+test('apparent sphere radius preserves the actual angular diameter at any scene distance',async()=>{
+ const {apparentSphereRadius}=await import('../src/sphere-placement.mjs');
+ for(const [physicalRadius,physicalDistance] of [[1737.4,384400],[695700,149597870.7]])for(const sceneDistance of [.1,.5,2]){
+  const radius=apparentSphereRadius(sceneDistance,physicalDistance,physicalRadius);
+  assert.ok(Math.abs(Math.asin(radius/sceneDistance)-Math.asin(physicalRadius/physicalDistance))<1e-14);
+ }
+ assert.throws(()=>apparentSphereRadius(1,1,1));
+});

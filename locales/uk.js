@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Утримуй S одну секунду, щоб повернутися до поточного часу. Натисни O, щоб змінити вигляд.",
+  "Disk / globe": "Диск / глобус",
+  "Sun / Moon size": "Розмір Сонця та Місяця",
+  "Illustrative": "Умовний",
+  "Realistic": "Реальний",
+  "Hold S for one second to return to the present. Press W to switch views.": "Утримуй S одну секунду, щоб повернутися до поточного часу. Натисни W, щоб змінити вигляд.",
   "Hold A or D to move time backward or forward.": "Утримуй A або D, щоб перемістити час назад або вперед.",
   "Not requested": "Ще не запитано",
   "Sun texture": "Текстура Сонця",

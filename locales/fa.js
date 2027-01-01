@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "برای بازگشت به زمان فعلی، S را یک ثانیه نگه دار. برای تغییر نما، O را فشار بده.",
+  "Disk / globe": "دیسک / کره",
+  "Sun / Moon size": "اندازه خورشید و ماه",
+  "Illustrative": "نمایشی",
+  "Realistic": "واقعی",
+  "Hold S for one second to return to the present. Press W to switch views.": "برای بازگشت به زمان فعلی، S را یک ثانیه نگه دار. برای تغییر نما، W را فشار بده.",
   "Hold A or D to move time backward or forward.": "برای جابه‌جایی زمان به عقب یا جلو، A یا D را نگه دار.",
   "Not requested": "هنوز درخواست نشده",
   "Sun texture": "بافت خورشید",

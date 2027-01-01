@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Mantén pulsada S un segundo para volver al presente. Pulsa O para cambiar de vista.",
+  "Disk / globe": "Disco / globo",
+  "Sun / Moon size": "Tamaño del Sol y la Luna",
+  "Illustrative": "Ilustrativo",
+  "Realistic": "Realista",
+  "Hold S for one second to return to the present. Press W to switch views.": "Mantén pulsada S un segundo para volver al presente. Pulsa W para cambiar de vista.",
   "Hold A or D to move time backward or forward.": "Mantén pulsada A o D para mover el tiempo hacia atrás o hacia delante.",
   "Not requested": "Aún no solicitado",
   "Sun texture": "Textura del Sol",

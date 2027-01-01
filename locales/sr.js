@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Држи S једну секунду да се вратиш на тренутно време. Притисни O да промениш приказ.",
+  "Disk / globe": "Диск / глобус",
+  "Sun / Moon size": "Величина Сунца и Месеца",
+  "Illustrative": "Илустративно",
+  "Realistic": "Стварно",
+  "Hold S for one second to return to the present. Press W to switch views.": "Држи S једну секунду да се вратиш на тренутно време. Притисни W да промениш приказ.",
   "Hold A or D to move time backward or forward.": "Држи A или D да помериш време уназад или унапред.",
   "Not requested": "Још није затражено",
   "Sun texture": "Текстура Сунца",

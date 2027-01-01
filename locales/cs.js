@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Podržením S na jednu sekundu se vrátíš do současnosti. Klávesou O přepneš zobrazení.",
+  "Disk / globe": "Disk / glóbus",
+  "Sun / Moon size": "Velikost Slunce a Měsíce",
+  "Illustrative": "Ilustrační",
+  "Realistic": "Skutečná",
+  "Hold S for one second to return to the present. Press W to switch views.": "Podržením S na jednu sekundu se vrátíš do současnosti. Klávesou W přepneš zobrazení.",
   "Hold A or D to move time backward or forward.": "Podržením A nebo D posuneš čas zpět nebo vpřed.",
   "Not requested": "Dosud nevyžádáno",
   "Sun texture": "Textura Slunce",

@@ -29,6 +29,12 @@ export function signedSphereDistance(origin,direction,targetY,radius){
  return direction.y<0?boundedSphereDistance({...origin,y:-origin.y},{...direction,y:-direction.y},targetY,radius):boundedSphereDistance(origin,direction,targetY,radius);
 }
 
+// Match the exact angular radius of a spherical body at its topocentric range.
+export function apparentSphereRadius(sceneDistance,actualDistanceKm,bodyRadiusKm){
+ if(!Number.isFinite(sceneDistance)||sceneDistance<0||!Number.isFinite(actualDistanceKm)||!Number.isFinite(bodyRadiusKm)||bodyRadiusKm<=0||actualDistanceKm<=bodyRadiusKm)throw new RangeError('Invalid apparent sphere geometry');
+ return sceneDistance*bodyRadiusKm/actualDistanceKm;
+}
+
 // A below-horizon disk body has no position. Never substitute the observer as
 // an invented endpoint: fade at the valid endpoint if only one exists.
 export function interpolateBodyPosition(from,to,blend){

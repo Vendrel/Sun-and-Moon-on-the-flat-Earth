@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "Κράτησε το S για ένα δευτερόλεπτο για να επιστρέψεις στο παρόν. Πάτησε O για αλλαγή προβολής.",
+  "Disk / globe": "Δίσκος / υδρόγειος",
+  "Sun / Moon size": "Μέγεθος Ήλιου και Σελήνης",
+  "Illustrative": "Ενδεικτικό",
+  "Realistic": "Ρεαλιστικό",
+  "Hold S for one second to return to the present. Press W to switch views.": "Κράτησε το S για ένα δευτερόλεπτο για να επιστρέψεις στο παρόν. Πάτησε W για αλλαγή προβολής.",
   "Hold A or D to move time backward or forward.": "Κράτησε πατημένο το A ή το D για να μετακινήσεις τον χρόνο πίσω ή μπροστά.",
   "Not requested": "Δεν ζητήθηκε ακόμη",
   "Sun texture": "Υφή Ήλιου",

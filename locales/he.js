@@ -1,5 +1,9 @@
 export const dictionary = {
-  "Hold S for one second to return to the present. Press O to switch views.": "החזקת S למשך שנייה מחזירה לזמן הנוכחי. לחיצה על O מחליפה תצוגה.",
+  "Disk / globe": "דיסק / כדור",
+  "Sun / Moon size": "גודל השמש והירח",
+  "Illustrative": "המחשה",
+  "Realistic": "מציאותי",
+  "Hold S for one second to return to the present. Press W to switch views.": "החזקת S למשך שנייה מחזירה לזמן הנוכחי. לחיצה על W מחליפה תצוגה.",
   "Hold A or D to move time backward or forward.": "החזקת A או D מזיזה את הזמן לאחור או קדימה.",
   "Not requested": "טרם התבקש",
   "Sun texture": "מרקם השמש",
